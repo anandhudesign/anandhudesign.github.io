@@ -105,9 +105,8 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 .head { position: absolute; left: calc(var(--k) * (var(--x) + 66.4)); top: calc(var(--k) * (var(--y) + 39.9)); width: calc(var(--k) * var(--w)); height: calc(var(--k) * var(--h)); object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; will-change: transform; }
 /* cursor trail (airborne.studio's hero): heads drop at the pointer, pop in, hold, fade */
 .trail-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
-.trail-pin { position: absolute; pointer-events: none; }
-.trail-pin img { display: block; width: clamp(150px, 13vw, 200px); height: auto; max-width: none; user-select: none; animation: trail-pop 700ms ease-out forwards; }
-@keyframes trail-pop { 0% { opacity: 0; transform: scale(.65); } 26% { opacity: 1; transform: scale(1); } 74% { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.85); } }
+.trail-pin { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+.trail-pin img { display: block; width: clamp(150px, 13vw, 200px); height: auto; max-width: none; user-select: none; }
 
 
 /* tools: "My tools & [dock] your brand." — icons magnify like the macOS dock */
@@ -1065,9 +1064,9 @@ document.querySelectorAll('.exp-item').forEach(li => {
 
 // Hero headline (hero1 in Figma): BEYOND / THE VISUAL with four cut-out headshots stuck over it.
 // The two lines rise in, then the heads pop on one by one in a random order.
-// Cursor trail, after airborne.studio's hero: every 100px the mouse travels over the hero, the next
-// headshot (cycling through a shuffled order) drops at the pointer, tilted up to 10°, scales in, holds
-// and fades out over 700ms; at most 8 at once. Nothing drops over links, buttons or [data-trail-safe]
+// Cursor trail, after airborne.studio's hero: every 100px an eased follower of the mouse travels over
+// the hero, the next headshot (cycling through a shuffled order) drops there, tilted up to 10°. GSAP
+// springs it in, glides it along the direction of travel, then shrinks and fades it; at most 8 at once. Nothing drops over links, buttons or [data-trail-safe]
 // areas (the nav, the menu pill). Touch screens get a tap instead: it drops a head and reshuffles the
 // faces in the four slots. Reduced motion keeps the Figma layout still.
 (() => {
@@ -1094,24 +1093,39 @@ document.querySelectorAll('.exp-item').forEach(li => {
   popIn(0.75);
 
   // the trail lives in a fixed layer over the page, like the reference's portal
-  const MAX = 8, GAP = 100, LIFE = 700;
+  const MAX = 8, GAP = 100;
   const layer = document.createElement('div');
   layer.className = 'trail-layer';
   layer.setAttribute('aria-hidden', 'true');
   document.body.appendChild(layer);
   let order = shuffle(faces), next = 0;
-  const drop = (x, y) => {
+  const pins = [];
+  const retire = (pin, fast) => {
+    const i = pins.indexOf(pin);
+    if (i < 0) return;
+    pins.splice(i, 1);
+    pin._tl.kill();
+    gsap.to(pin, { opacity: 0, scale: 0.8, duration: fast ? 0.25 : 0.45, ease: 'power2.in', overwrite: true, onComplete: () => pin.remove() });
+  };
+  // every pin is one GSAP timeline: it grows out of the pointer while gliding a little further
+  // along the direction of travel, settles its tilt, holds, then shrinks and fades away
+  const drop = (x, y, vx = 0, vy = 0) => {
     if (next >= order.length) { const lastFace = order[order.length - 1]; do { order = shuffle(faces); } while (faces.length > 1 && order[0] === lastFace); next = 0; }
     const pin = document.createElement('div');
     pin.className = 'trail-pin';
-    pin.style.cssText = `left:${x}px;top:${y}px;transform:translate(-50%,-50%) rotate(${(Math.random() - 0.5) * 20}deg)`;
     const img = document.createElement('img');
     img.src = order[next++]; img.alt = ''; img.draggable = false;
-    img.style.animationDuration = LIFE + 'ms';
     pin.appendChild(img);
     layer.appendChild(pin);
-    while (layer.children.length > MAX) layer.firstElementChild.remove();
-    setTimeout(() => pin.remove(), LIFE);
+    const tilt = rnd(-10, 10);
+    gsap.set(pin, { x, y, xPercent: -50, yPercent: -50, scale: 0.4, opacity: 0, rotation: tilt - Math.sign(vx || 1) * 12 });
+    pin._tl = gsap.timeline({ onComplete: () => retire(pin) })
+      .to(pin, { opacity: 1, duration: 0.25, ease: 'power1.out' }, 0)
+      .to(pin, { scale: 1, rotation: tilt, duration: 0.7, ease: 'elastic.out(1, 0.6)' }, 0)
+      .to(pin, { x: x + gsap.utils.clamp(-60, 60, vx * 6), y: y + gsap.utils.clamp(-60, 60, vy * 6), duration: 0.9, ease: 'expo.out' }, 0)
+      .to({}, { duration: 0.15 });
+    pins.push(pin);
+    while (pins.length > MAX) retire(pins[0], true);
   };
 
   if (matchMedia('(pointer: coarse)').matches) {
@@ -1138,12 +1152,24 @@ document.querySelectorAll('.exp-item').forEach(li => {
     }
     return false;
   };
+  // A follower point eases after the mouse on GSAP's ticker and the heads drop along its path,
+  // so a jerky mouse still lays down an even, flowing trail. The ticker only runs while it moves.
+  const aim = { x: 0, y: 0 }, pos = { x: 0, y: 0 };
+  let ticking = false;
+  const tick = () => {
+    const k = 1 - Math.pow(1 - 0.22, gsap.ticker.deltaRatio());
+    const vx = (aim.x - pos.x) * k, vy = (aim.y - pos.y) * k;
+    pos.x += vx; pos.y += vy;
+    if (!safe(pos.x, pos.y)) {
+      if (!last) last = { x: pos.x, y: pos.y };
+      if (Math.hypot(pos.x - last.x, pos.y - last.y) >= GAP) { last = { x: pos.x, y: pos.y }; drop(pos.x, pos.y, vx, vy); }
+    } else last = null;
+    if (Math.abs(aim.x - pos.x) < 0.3 && Math.abs(aim.y - pos.y) < 0.3) { gsap.ticker.remove(tick); ticking = false; }
+  };
+  hero.addEventListener('mouseenter', e => { aim.x = pos.x = e.clientX; aim.y = pos.y = e.clientY; last = null; });
   hero.addEventListener('mousemove', e => {
-    const x = e.clientX, y = e.clientY;
-    if (safe(x, y)) return;
-    if (last && Math.hypot(x - last.x, y - last.y) < GAP) return;
-    last = { x, y };
-    drop(x, y);
+    aim.x = e.clientX; aim.y = e.clientY;
+    if (!ticking) { ticking = true; gsap.ticker.add(tick); }
   });
 })();
 
