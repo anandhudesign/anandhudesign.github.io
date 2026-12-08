@@ -102,7 +102,8 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 .hl-line { display: block; overflow: hidden; }
 .hl-line svg { display: block; width: 100%; height: auto; fill: currentColor; }
 .hl-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.head-rig { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
+/* the heads are stickers: a white die-cut border is baked into each image, and the rig lifts them off the page */
+.head-rig { position: absolute; inset: 0; pointer-events: none; will-change: transform; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .3)) drop-shadow(0 calc(var(--k) * 12) calc(var(--k) * 16) rgba(0, 0, 0, .24)); }
 .head { position: absolute; left: calc(var(--k) * (var(--x) + 66.4)); top: calc(var(--k) * (var(--y) + 39.9)); width: calc(var(--k) * var(--w)); height: calc(var(--k) * var(--h)); object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; will-change: transform; }
 
 
