@@ -103,10 +103,6 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 .hl-line svg { display: block; width: 100%; height: auto; fill: currentColor; }
 .hl-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .head { position: absolute; left: calc(var(--k) * (var(--x) + 66.4)); top: calc(var(--k) * (var(--y) + 39.9)); width: calc(var(--k) * var(--w)); height: calc(var(--k) * var(--h)); object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; will-change: transform; }
-/* cursor trail (airborne.studio's hero): heads drop at the pointer, pop in, hold, fade */
-.trail-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
-.trail-pin { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
-.trail-pin img { display: block; width: clamp(150px, 13vw, 200px); height: auto; max-width: none; user-select: none; }
 
 
 /* tools: "My tools & [dock] your brand." — icons magnify like the macOS dock */
@@ -364,7 +360,7 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 }
 </style>
 
-<nav class="menu" aria-label="Site menu" data-trail-safe data-trail-safe-pad="32">
+<nav class="menu" aria-label="Site menu">
   <div class="menu-box">
     <button class="menu-head" type="button" aria-expanded="false" aria-controls="menu-panel">
       <span class="menu-toggle"><span class="grip" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="menu-word"><span>Menu</span><span aria-hidden="true">Skaar</span></span></span>
@@ -387,7 +383,7 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 </head>
 <body style="margin:0">
 <main class="hero">
-  <header class="nav" data-trail-safe data-trail-safe-pad="48">
+  <header class="nav">
     <a class="logo" href="#" aria-label="Skaar, home" data-cursor="home" data-arrow="↺"><img src="data:image/png;base64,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" alt="" width="81" height="28"></a>
     <span class="where">India <time id="clock" datetime="">11:00 AM</time></span>
   </header>
@@ -1063,12 +1059,11 @@ document.querySelectorAll('.exp-item').forEach(li => {
 })();
 
 // Hero headline (hero1 in Figma): BEYOND / THE VISUAL with four cut-out headshots stuck over it.
-// The two lines rise in, then the heads pop on one by one in a random order.
-// Cursor trail, after airborne.studio's hero: every 100px an eased follower of the mouse travels over
-// the hero, the next headshot (cycling through a shuffled order) drops there, tilted up to 10°. GSAP
-// springs it in, glides it along the direction of travel, then shrinks and fades it; at most 8 at once. Nothing drops over links, buttons or [data-trail-safe]
-// areas (the nav, the menu pill). Touch screens get a tap instead: it drops a head and reshuffles the
-// faces in the four slots. Reduced motion keeps the Figma layout still.
+// The two lines rise in and the heads wait hidden. Interacting brings them in one by one, in a random
+// order, each at its own spot from the Figma frame, where it then stays put: on a mouse every 140px of
+// movement over the hero reveals the next head; on touch every tap does, and a tap after the fourth
+// clears them for another go. Scrolling the hero fully out of view resets it so it plays again on return.
+// Reduced motion keeps the Figma layout still, with all four heads showing.
 (() => {
   const hero = document.querySelector('.hero');
   const stage = hero && hero.querySelector('.stage');
@@ -1076,100 +1071,50 @@ document.querySelectorAll('.exp-item').forEach(li => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const lines = stage.querySelectorAll('.hl-line svg');
   const heads = [...stage.querySelectorAll('.head')];
-  const faces = heads.map(h => h.getAttribute('src'));
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const STEP = 140;
 
-  gsap.set(heads, { scale: 0, rotation: () => rnd(-25, 25) });
   gsap.from(lines, { yPercent: 105, duration: 1.1, ease: 'power4.out', stagger: 0.12, delay: 0.15 });
-  const popIn = (delay = 0) => {
-    gsap.killTweensOf(heads);
-    let t = delay;
-    shuffle(heads).forEach(h => {
-      gsap.to(h, { scale: 1, rotation: rnd(-7, 7), duration: 0.7, ease: 'back.out(2.2)', delay: t });
-      t += rnd(0.1, 0.28);
-    });
-  };
-  popIn(0.75);
 
-  // the trail lives in a fixed layer over the page, like the reference's portal
-  const MAX = 8, GAP = 100;
-  const layer = document.createElement('div');
-  layer.className = 'trail-layer';
-  layer.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(layer);
-  let order = shuffle(faces), next = 0;
-  const pins = [];
-  const retire = (pin, fast) => {
-    const i = pins.indexOf(pin);
-    if (i < 0) return;
-    pins.splice(i, 1);
-    pin._tl.kill();
-    gsap.to(pin, { opacity: 0, scale: 0.8, duration: fast ? 0.25 : 0.45, ease: 'power2.in', overwrite: true, onComplete: () => pin.remove() });
+  let queue = [], busy = false;
+  const reset = () => {
+    gsap.killTweensOf(heads);
+    gsap.set(heads, { scale: 0, autoAlpha: 0, rotation: () => rnd(-30, 30), y: 40 });
+    queue = gsap.utils.shuffle(heads.slice());
   };
-  // every pin is one GSAP timeline: it grows out of the pointer while gliding a little further
-  // along the direction of travel, settles its tilt, holds, then shrinks and fades away
-  const drop = (x, y, vx = 0, vy = 0) => {
-    if (next >= order.length) { const lastFace = order[order.length - 1]; do { order = shuffle(faces); } while (faces.length > 1 && order[0] === lastFace); next = 0; }
-    const pin = document.createElement('div');
-    pin.className = 'trail-pin';
-    const img = document.createElement('img');
-    img.src = order[next++]; img.alt = ''; img.draggable = false;
-    pin.appendChild(img);
-    layer.appendChild(pin);
-    const tilt = rnd(-10, 10);
-    gsap.set(pin, { x, y, xPercent: -50, yPercent: -50, scale: 0.4, opacity: 0, rotation: tilt - Math.sign(vx || 1) * 12 });
-    pin._tl = gsap.timeline({ onComplete: () => retire(pin) })
-      .to(pin, { opacity: 1, duration: 0.25, ease: 'power1.out' }, 0)
-      .to(pin, { scale: 1, rotation: tilt, duration: 0.7, ease: 'elastic.out(1, 0.6)' }, 0)
-      .to(pin, { x: x + gsap.utils.clamp(-60, 60, vx * 6), y: y + gsap.utils.clamp(-60, 60, vy * 6), duration: 0.9, ease: 'expo.out' }, 0)
-      .to({}, { duration: 0.15 });
-    pins.push(pin);
-    while (pins.length > MAX) retire(pins[0], true);
+  reset();
+
+  // one head at a time: it rises from below its spot, overshoots its size a touch and settles its tilt
+  const revealNext = () => {
+    if (busy || !queue.length) return false;
+    const h = queue.shift();
+    busy = true;
+    gsap.timeline({ onComplete: () => { busy = false; } })
+      .to(h, { autoAlpha: 1, duration: 0.2, ease: 'power1.out' }, 0)
+      .to(h, { scale: 1, y: 0, rotation: rnd(-7, 7), duration: 0.8, ease: 'elastic.out(1, 0.55)' }, 0)
+      .call(() => { busy = false; }, null, 0.28);   // the next one may start once this one is well on its way
+    return true;
   };
+  const clearAll = () => {
+    busy = true;
+    gsap.to(heads, { scale: 0, autoAlpha: 0, y: 30, duration: 0.35, ease: 'back.in(1.8)', stagger: { each: 0.06, from: 'random' }, overwrite: true,
+      onComplete: () => { reset(); busy = false; } });
+  };
+
+  new IntersectionObserver(([en]) => { if (!en.isIntersecting) { reset(); busy = false; } }).observe(hero);
 
   if (matchMedia('(pointer: coarse)').matches) {
-    stage.addEventListener('click', e => {
-      drop(e.clientX, e.clientY);
-      gsap.to(heads, { scale: 0, duration: 0.3, ease: 'back.in(2)', stagger: { each: 0.04, from: 'random' }, overwrite: 'auto' });
-      gsap.delayedCall(0.4, () => {
-        let shuffled = shuffle(faces);
-        while (faces.length > 1 && shuffled.every((f, i) => f === heads[i].getAttribute('src'))) shuffled = shuffle(faces);
-        heads.forEach((h, i) => h.setAttribute('src', shuffled[i]));
-        popIn();
-      });
-    });
+    stage.addEventListener('click', () => { if (busy) return; if (!revealNext() && !queue.length) clearAll(); });
     return;
   }
 
-  let last = null;
-  const safe = (x, y) => {
-    const el = document.elementFromPoint(x, y);
-    if (el && (el.closest('a, button, [role="button"], input, select, textarea, label') || getComputedStyle(el).cursor === 'pointer')) return true;
-    for (const z of document.querySelectorAll('[data-trail-safe]')) {
-      const pad = parseInt(z.dataset.trailSafePad || '24', 10), r = z.getBoundingClientRect();
-      if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return true;
-    }
-    return false;
-  };
-  // A follower point eases after the mouse on GSAP's ticker and the heads drop along its path,
-  // so a jerky mouse still lays down an even, flowing trail. The ticker only runs while it moves.
-  const aim = { x: 0, y: 0 }, pos = { x: 0, y: 0 };
-  let ticking = false;
-  const tick = () => {
-    const k = 1 - Math.pow(1 - 0.22, gsap.ticker.deltaRatio());
-    const vx = (aim.x - pos.x) * k, vy = (aim.y - pos.y) * k;
-    pos.x += vx; pos.y += vy;
-    if (!safe(pos.x, pos.y)) {
-      if (!last) last = { x: pos.x, y: pos.y };
-      if (Math.hypot(pos.x - last.x, pos.y - last.y) >= GAP) { last = { x: pos.x, y: pos.y }; drop(pos.x, pos.y, vx, vy); }
-    } else last = null;
-    if (Math.abs(aim.x - pos.x) < 0.3 && Math.abs(aim.y - pos.y) < 0.3) { gsap.ticker.remove(tick); ticking = false; }
-  };
-  hero.addEventListener('mouseenter', e => { aim.x = pos.x = e.clientX; aim.y = pos.y = e.clientY; last = null; });
+  let last = null, travelled = 0;
+  hero.addEventListener('mouseenter', e => { last = { x: e.clientX, y: e.clientY }; });
   hero.addEventListener('mousemove', e => {
-    aim.x = e.clientX; aim.y = e.clientY;
-    if (!ticking) { ticking = true; gsap.ticker.add(tick); }
+    if (!queue.length) return;
+    if (last) travelled += Math.hypot(e.clientX - last.x, e.clientY - last.y);
+    last = { x: e.clientX, y: e.clientY };
+    if (travelled >= STEP && revealNext()) travelled = 0;
   });
 })();
 
