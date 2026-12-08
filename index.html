@@ -102,6 +102,7 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 .hl-line { display: block; overflow: hidden; }
 .hl-line svg { display: block; width: 100%; height: auto; fill: currentColor; }
 .hl-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.head-rig { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
 .head { position: absolute; left: calc(var(--k) * (var(--x) + 66.4)); top: calc(var(--k) * (var(--y) + 39.9)); width: calc(var(--k) * var(--w)); height: calc(var(--k) * var(--h)); object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; will-change: transform; }
 
 
@@ -1064,7 +1065,7 @@ document.querySelectorAll('.exp-item').forEach(li => {
 // are scaled and offset so the face fills the same box in each, which makes swapping them read as a
 // match cut. Scrolling pins the hero and hard-cuts through the expressions in order, surprised, angry,
 // cool, ending on the smile, which holds while the hero scrolls away; scrolling back runs it in reverse.
-// Each cut lands with a small scale punch. Reduced motion (or no GSAP) shows the smile, still.
+// Each cut lands with a little whip and the head floats gently throughout. Reduced motion (or no GSAP) shows the smile, still.
 (() => {
   const hero = document.querySelector('.hero');
   const stage = hero && hero.querySelector('.stage');
@@ -1079,16 +1080,31 @@ document.querySelectorAll('.exp-item').forEach(li => {
   gsap.registerPlugin(ScrollTrigger);
   gsap.from(lines, { yPercent: 105, duration: 1.1, ease: 'power4.out', stagger: 0.12, delay: 0.15 });
 
-  // the cut: only face i shows. The first one springs in; every later cut is hard, with a scale punch.
+  // All four heads sit in one rig that floats on its own slow, out-of-step sine loops (bob, sway, tilt),
+  // so the drift carries straight across every cut, which is what sells a match cut.
+  const rig = document.createElement('div');
+  rig.className = 'head-rig';
+  heads[0].before(rig);
+  heads.forEach(h => rig.appendChild(h));
+  const amp = () => stage.offsetWidth * 0.012;
+  gsap.to(rig, { y: () => -amp(), duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  gsap.fromTo(rig, { x: () => -amp() * 0.5 }, { x: () => amp() * 0.5, duration: 3.7, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  gsap.fromTo(rig, { rotation: -1.6 }, { rotation: 1.6, duration: 3.1, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+
+  // the cut: only face i shows. The first one springs in. Every later cut is hard (the old face is gone
+  // on the same frame), and the new one lands with a little whip in the direction of the scroll: it
+  // arrives a touch big, tipped and lifted, then snaps back into the shared spot.
   gsap.set(heads, { autoAlpha: 0 });
   let cur = -1;
   const cut = i => {
     if (i === cur) return;
+    const dir = i > cur ? 1 : -1;
     gsap.killTweensOf(heads);
     heads.forEach((h, j) => { if (j !== i) gsap.set(h, { autoAlpha: 0 }); });
     if (cur === -1) gsap.fromTo(heads[i], { autoAlpha: 0, scale: 0.4, y: 50, rotation: -12 },
       { autoAlpha: 1, scale: 1, y: 0, rotation: 0, duration: 0.9, ease: 'elastic.out(1, 0.6)' });
-    else gsap.fromTo(heads[i], { autoAlpha: 1, y: 0, rotation: 0, scale: 1.06 }, { scale: 1, duration: 0.3, ease: 'power3.out' });
+    else gsap.fromTo(heads[i], { autoAlpha: 1, scale: 1.1, rotation: dir * 5, y: dir * -14 },
+      { scale: 1, rotation: 0, y: 0, duration: 0.6, ease: 'back.out(2.4)' });
     cur = i;
   };
   const faceAt = p => Math.min(last, Math.floor(p * heads.length));
