@@ -1388,6 +1388,30 @@ document.querySelectorAll('.exp-item').forEach(li => {
   });
 })();
 
+// Download CV: push a phone alert through ntfy.sh (topic below; subscribe to it in the ntfy app).
+// Plain-text body, so the browser sends it without a CORS preflight; failures are ignored.
+(function () {
+  const TOPIC = 'skaar-cv-2da61daf996d3fe675533699';
+  document.querySelectorAll('a[href$=".pdf"][download]').forEach(a => {
+    a.addEventListener('click', () => {
+      const where = a.closest('footer') ? 'footer' : 'top of the page';
+      try {
+        fetch('https://ntfy.sh/', {
+          method: 'POST',
+          keepalive: true,
+          body: JSON.stringify({
+            topic: TOPIC,
+            title: 'Someone downloaded your CV',
+            message: `From the Download CV button at the ${where} of anandhusatheesh.com`,
+            tags: ['page_facing_up'],
+            click: 'https://anandhusatheesh.com',
+          }),
+        }).catch(() => {});
+      } catch (e) {}
+    });
+  });
+})();
+
 // Buttons: press in on click, spring out (no wobble), with a soft ripple from the click point
 (function () {
   if (!window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
