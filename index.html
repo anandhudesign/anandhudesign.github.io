@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://unpkg.com/lenis@1.3.30/dist/lenis.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Geist+Mono&family=Poppins:wght@400;500&family=Space+Mono&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Patrick+Hand+SC&family=Geist+Mono&family=Poppins:wght@400;500&family=Space+Mono&display=swap">
 <style>
 /* Layout: hero1 from Figma — corner nav, centred portrait, services bottom-left, intro bottom-right. Single light look by design. */
 :root {
@@ -104,6 +104,13 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 .hl-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .head { position: absolute; left: calc(var(--k) * var(--x)); top: calc(var(--k) * var(--y)); width: calc(var(--k) * var(--w)); height: calc(var(--k) * var(--h)); object-fit: cover; pointer-events: none; user-select: none; -webkit-user-drag: none; will-change: transform; }
 .hero-ctas { grid-area: ctas; justify-self: center; display: flex; gap: 10px; }
+/* hand-written notes (after jorgerieraflores.com): hover a head and its note writes itself next to it, with a drawn arrow */
+.head { pointer-events: auto; cursor: default; }
+.note { --f: max(15px, calc(var(--k) * 30)); position: absolute; z-index: 2; left: calc(var(--k) * var(--x)); top: calc(var(--k) * var(--y)); rotate: var(--r, 0deg); font: 400 var(--f)/1 "Patrick Hand SC", "Architects Daughter", cursive; letter-spacing: .04em; color: var(--ink); white-space: nowrap; pointer-events: none; }
+.note-text span { opacity: 0; }
+.note svg { position: absolute; width: 2.6em; height: 2.6em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.note path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+
 .hero-ctas .btn { min-height: 46px; }
 
 /* tagline + about card (under the hero) */
@@ -300,6 +307,7 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
   .menu-item img { width: 84px; height: 64px; border-radius: 14px; }
   .stage { --k: calc(92vw / 1188); left: 0; margin-top: 32px; }
   .hero-ctas { margin-top: 28px; }
+  .note-c { left: calc(var(--k) * 1050); }
   .about-top { gap: 56px; padding: 96px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
   .about-card { grid-template-columns: 1fr; }
   .about-copy { padding: 28px 20px 32px; max-width: none; }
@@ -412,6 +420,9 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
     <img class="head" src="images/heads/f3.webp" alt="" style="--x:120;--y:0;--w:311;--h:336">
     <img class="head" src="images/heads/f2.webp" alt="" style="--x:0;--y:340;--w:370;--h:496">
     <img class="head" src="images/heads/f1.webp" alt="" style="--x:800;--y:198;--w:387;--h:387">
+    <p class="note note-a" data-head="0" style="--x:470;--y:14;--r:-5deg"><span class="note-text">call me skaar</span><svg class="" viewBox="0 0 60 60" style="left:-2.7em;top:0.2em" aria-hidden="true"><path pathLength="1" d="M54 10C34 8 16 18 10 40M4 31l6 10 9-6"/></svg></p>
+    <p class="note note-b" data-head="1" style="--x:40;--y:858;--r:4deg"><span class="note-text">hi, i'm anandhu</span><svg class="" viewBox="0 0 60 60" style="left:6.9em;top:-2.6em" aria-hidden="true"><path pathLength="1" d="M8 52C34 46 38 22 14 8M24 6 13 7l3 10"/></svg></p>
+    <p class="note note-c" data-head="2" style="--x:1110;--y:120;--r:7deg"><span class="note-text">let's go!</span><svg class="" viewBox="0 0 60 60" style="left:-1.6em;top:1em" aria-hidden="true"><path pathLength="1" d="M40 6C40 30 30 46 8 52M12 42l-5 10 11 3"/></svg></p>
   </div>
   <div class="hero-ctas">
     <a class="btn" href="Anandhusatheesh_resume_2026.pdf" download="Anandhu-Satheesh-CV-2026.pdf">Download CV</a>
@@ -1099,7 +1110,29 @@ document.querySelectorAll('.exp-item').forEach(li => {
     gsap.fromTo(wrap, { y: () => amp() }, { y: () => -amp(), duration: t, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: -i });
     gsap.fromTo(wrap, { rotation: -1.4 }, { rotation: 1.4, duration: t * 1.3, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: -i * 0.7 });
   });
-  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  // notes: each head writes its note letter by letter and draws its arrow; leaving rubs it out.
+  // Mouse shows it on hover; touch shows it on tap (tap again or elsewhere to hide).
+  const notes = [...stage.querySelectorAll('.note')].map(n => {
+    const t = n.querySelector('.note-text');
+    t.setAttribute('aria-hidden', 'true');
+    n.insertAdjacentHTML('afterbegin', '<span class="rv-sr">' + t.textContent + '</span>');
+    t.innerHTML = [...t.textContent].map(c => '<span>' + (c === ' ' ? '&nbsp;' : c) + '</span>').join('');
+    const tl = gsap.timeline({ paused: true })
+      .to(t.children, { opacity: 1, duration: 0.01, stagger: 0.045 })
+      .to(n.querySelectorAll('path'), { strokeDashoffset: 0, duration: 0.35, ease: 'power2.out' }, '>-0.1');
+    return { el: n, head: heads[+n.dataset.head], tl };
+  });
+  const show = (nt, on) => on ? nt.tl.timeScale(1).play() : nt.tl.timeScale(2.5).reverse();
+  const hover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  notes.forEach(nt => {
+    if (hover) {
+      nt.head.addEventListener('pointerenter', () => show(nt, true));
+      nt.head.addEventListener('pointerleave', () => show(nt, false));
+    } else {
+      nt.head.addEventListener('click', e => { e.stopPropagation(); const on = nt.tl.reversed() || nt.tl.progress() === 0; notes.forEach(o => show(o, o === nt && on)); });
+    }
+  });
+  if (!hover) { addEventListener('click', () => notes.forEach(o => show(o, false))); return; }
   const lean = heads.map(h => ({ x: gsap.quickTo(h, 'x', { duration: 0.8, ease: 'power3' }), y: gsap.quickTo(h, 'y', { duration: 0.8, ease: 'power3' }) }));
   addEventListener('pointermove', e => {
     const dx = e.clientX / innerWidth - 0.5, dy = e.clientY / innerHeight - 0.5;
