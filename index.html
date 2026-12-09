@@ -119,6 +119,7 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 .tagline svg { display: block; width: 100%; height: auto; fill: currentColor; }
 /* scroll scene (after quang.studio): the tagline pins mid-screen and fills word by word, then the card rises over it */
 .about-top.is-scene { position: relative; display: block; height: 100vh; height: 100svh; padding-block: 0; overflow: hidden; }
+.about-top { perspective: 600px; overflow-x: clip; }
 .about-top.is-scene .tagline { position: absolute; left: 50%; top: 134px; width: min(1045px, calc(100% - 80px)); translate: -50% 0; }
 .about-top.is-scene .about-card { position: absolute; left: 50%; top: 50%; z-index: 1; width: min(1044px, calc(100% - 80px)); box-shadow: 0 30px 80px rgba(0, 0, 0, .25); }
 .tagline .tw { fill: currentColor; }
@@ -1148,28 +1149,42 @@ document.querySelectorAll('.exp-item').forEach(li => {
 })();
 
 // Tagline + about card (after quang.studio). Desktop: the section pins; scrolling fills the tagline word by
-// word from pale grey to black, then the about card rises from below, tilted, and straightens as it lands over
-// the tagline, which fades back. Phones (and short screens): no pin; the words fill as the line scrolls through
-// and the card tips up into place as it arrives. Reduced motion or no GSAP: everything is simply there.
+// word from pale grey to black, then the about card flies in from the right as quang.studio's does: it starts
+// 3x size, far off to the side, tipped back in 3D under 600px of perspective, and flattens out as it slides to
+// the middle, settling with a 2deg tilt over the tagline (which stays as it is). The pose is written as one
+// transform string in the same order the reference uses, because GSAP's own transform order would bend it
+// differently. Phones (and short screens): no pin; the words fill as the line scrolls through and the card
+// flies in the same way as it arrives. Reduced motion or no GSAP: everything is simply there.
 (() => {
   const sec = document.querySelector('.about-top');
   if (!sec || !window.gsap || !window.ScrollTrigger || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   gsap.registerPlugin(ScrollTrigger);
   const tag = sec.querySelector('.tagline'), card = sec.querySelector('.about-card'), words = sec.querySelectorAll('.tw');
+  // start and end poses: [x (in viewport widths), y px, scale, rotateX, rotateY, rotateZ, skewX]
+  const big = [1.4, -60, 3, 54, 43, -30, 14], small = [1.1, -40, 1.6, 40, 30, -20, 8], to = [0, 0, 1, 0, 2, -2, 0];
+  let from = big;
+  const pose = (p, centred) => {
+    const v = from.map((f, i) => f + (to[i] - f) * p);
+    card.style.transform = (centred ? 'translate(-50%, -50%) ' : '') + `translate(${v[0] * innerWidth}px, ${v[1]}px) scale(${v[2]}) rotateX(${v[3]}deg) rotateY(${v[4]}deg) rotateZ(${v[5]}deg) skewX(${v[6]}deg)`;
+  };
+  const flyIn = centred => { const st = { p: 0 }; pose(0, centred); return { st, update: () => pose(st.p, centred) }; };
   const mm = gsap.matchMedia();
   mm.add('(min-width: 761px) and (min-height: 640px)', () => {
     sec.classList.add('is-scene');
-    gsap.set(card, { xPercent: -50, yPercent: -50 });
-    const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + innerHeight * 2.2, pin: true, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true } });
+    from = big;
+    const f = flyIn(true);
+    const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + innerHeight * 2.2, pin: true, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true, onRefresh: f.update } });
     tl.fromTo(words, { fillOpacity: 0.12 }, { fillOpacity: 1, duration: 0.12, stagger: 0.1 })
-      .fromTo(card, { y: () => innerHeight * 0.95, rotation: 9 }, { y: 0, rotation: 0, duration: 1.1, ease: 'power2.out' }, '+=0.25')
-      .to(tag, { opacity: 0.25, scale: 0.94, duration: 0.8 }, '<0.2')
-      .to({}, { duration: 0.35 });
-    return () => sec.classList.remove('is-scene');
+      .to(f.st, { p: 1, duration: 1.2, ease: 'sine.out', onUpdate: f.update }, '+=0.15')
+      .to({}, { duration: 0.4 });
+    return () => { sec.classList.remove('is-scene'); card.style.transform = ''; };
   });
   mm.add('(max-width: 760px), (max-height: 639px)', () => {
     gsap.fromTo(words, { fillOpacity: 0.12 }, { fillOpacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: tag, start: 'top 85%', end: 'bottom 45%', scrub: 0.6 } });
-    gsap.fromTo(card, { y: 120, rotation: 6 }, { y: 0, rotation: 0, ease: 'power2.out', scrollTrigger: { trigger: card, start: 'top bottom', end: 'top 55%', scrub: 0.6 } });
+    from = small; // a phone-sized card at 3x would hide the tagline as it passes
+    const f = flyIn(false);
+    gsap.to(f.st, { p: 1, ease: 'sine.out', onUpdate: f.update, scrollTrigger: { trigger: card, start: 'top bottom', end: 'center 55%', scrub: 0.6, onRefresh: f.update } });
+    return () => { card.style.transform = ''; };
   });
   addEventListener('load', () => ScrollTrigger.refresh());
 })();
