@@ -249,16 +249,20 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 .wr-title { position: relative; z-index: 1; margin: 0; width: min(531px, 40.3%); line-height: 0; color: #000000; }   /* same letter size as the experience heading */
 .wr-title svg { display: block; width: 100%; height: auto; fill: currentColor; }
 /* the row fills the space under the heading; every image has the same width, so heights vary, centred on one line */
-.wr-strip { --wr-w: 240px; position: relative; flex: 1; align-self: stretch; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.wr-strip { --wr-side: 250px; --wr-shift: 81px; position: relative; flex: 1; align-self: stretch; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .wr-strip.is-dragging { cursor: grabbing; }
-.wr-item { position: absolute; left: 0; top: 50%; width: var(--wr-w); margin: 0; perspective: 900px; will-change: transform; }
+/* every image gets about the same area (a --wr-side square's worth), so tall and wide pictures weigh the same;
+   the row's centre sits 81px low so the space above it matches the space below plus the projects' top padding */
+.wr-strip { opacity: 0; transition: opacity .6s ease; }
+.wr-strip.is-ready { opacity: 1; }
+.wr-item { position: absolute; left: 0; top: calc(50% + var(--wr-shift)); width: var(--wr-side); margin: 0; perspective: 900px; will-change: transform; }
 .wr-item img { display: block; width: 100%; height: auto; background: #eeeeee; pointer-events: none; transform-origin: 50% 50%; }
 .wr-num { position: absolute; bottom: 100%; left: 0; margin-bottom: 12px; overflow: hidden; font: 500 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .04em; color: #050505; }
 .wr-num span { display: block; transform: translateY(105%); transition: transform .7s cubic-bezier(.16, 1, .3, 1); }
 @media (hover: hover) { .wr-item:hover .wr-num span { transform: none; } }
 @media (max-width: 760px) {
   .work-reveal { height: 560px; padding-top: 44px; }
-  .wr-strip { --wr-w: 140px; }
+  .wr-strip { --wr-side: 150px; --wr-shift: 12px; }
   .wr-title { width: 58%; }
 }
 
@@ -1211,7 +1215,7 @@ document.querySelectorAll('.exp-heading, .wr-title').forEach(head => {
 });
 
 // A little bit of everything (after tlb.betteroff.studio's header strip): the images sit in one row under the
-// heading, all the same width so their heights vary, centred on a line. The row loops forever. Drag it (mouse or
+// heading, centred on a line, each sized to about the same area so tall and wide pictures balance. The row loops forever. Drag it (mouse or
 // finger) and it glides on and eases to a stop; scrolling the page past it also slides it along. While it moves,
 // each image turns slightly in 3D against the motion and settles flat when it stops. Hovering an image shows its
 // number above it. Reduced motion: the row still drags, without the glide or the turn.
@@ -1224,24 +1228,32 @@ document.querySelectorAll('.exp-heading, .wr-title').forEach(head => {
   const items = TRAIL_IMAGES.map((name, i) => {
     const fig = document.createElement('figure');
     fig.className = 'wr-item';
-    fig.innerHTML = '<div class="wr-num"><span>' + String(i + 1).padStart(2, '0') + '</span></div><img src="images/' + name + '.jpg" alt="" loading="lazy" decoding="async" draggable="false">';
+    fig.innerHTML = '<div class="wr-num"><span>' + String(i + 1).padStart(2, '0') + '</span></div><img src="images/' + name + '.jpg" alt="" decoding="async" draggable="false">';
     strip.appendChild(fig);
     return { el: fig, img: fig.querySelector('img') };
   });
   section.appendChild(strip);
 
-  let step = 0, total = 0, target = 0, x = 0, tilt = 0;
+  // each image's width comes from its shape: width = side / sqrt(height/width), so its area stays side x side
+  let offs = [], total = 0, slack = 0, target = 0, x = 0, tilt = 0;
   const measure = () => {
-    const w = items[0].el.offsetWidth, gap = innerWidth <= 760 ? 12 : 20;
-    step = w + gap; total = step * items.length;
+    const side = parseFloat(getComputedStyle(strip).getPropertyValue('--wr-side')) || 250;
+    const gap = innerWidth <= 760 ? 16 : 32;
+    let at = 0; offs = []; slack = 0;
+    items.forEach(it => {
+      const w = Math.round(side / Math.sqrt(it.ratio || 1));
+      it.el.style.width = w + 'px';
+      offs.push(at); at += w + gap; slack = Math.max(slack, w);
+    });
+    total = at;
   };
   const place = () => {
     const v = target - x;
     x = still ? target : x + v * 0.08;                       // ease toward where the drag or scroll left it
     tilt = still ? 0 : gsap.utils.clamp(-8, 8, -v * 0.03);  // turn against the motion, flat at rest
-    const left = -step;                                       // one image of slack off the left edge before it wraps
+    const left = -slack;                                      // room for the widest image off the left edge before it wraps
     items.forEach((it, i) => {
-      const px = gsap.utils.wrap(left, left + total, i * step + x);
+      const px = gsap.utils.wrap(left, left + total, offs[i] + x);
       it.el.style.transform = 'translate3d(' + px.toFixed(2) + 'px, -50%, 0)';
       it.img.style.transform = 'rotateY(' + tilt.toFixed(3) + 'deg)';
     });
@@ -1249,6 +1261,13 @@ document.querySelectorAll('.exp-heading, .wr-title').forEach(head => {
   if (!window.gsap) return;
   measure(); place();
   addEventListener('resize', () => { measure(); place(); });
+  // lay the row out once every picture's shape is known, then fade it in
+  const shapes = Promise.all(items.map(it => (it.img.decode ? it.img.decode() : Promise.resolve()).catch(() => {}).then(() => {
+    it.ratio = it.img.naturalWidth ? it.img.naturalHeight / it.img.naturalWidth : 1;
+  })));
+  const ready = () => { measure(); place(); strip.classList.add('is-ready'); };
+  Promise.race([shapes, new Promise(r => setTimeout(r, 4000))]).then(ready);   // a slow picture never holds the row back for long
+  shapes.then(ready);
 
   // drag, with the last move's speed carried on as a glide
   let down = false, lastX = 0, speed = 0, moved = 0;
