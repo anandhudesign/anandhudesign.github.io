@@ -249,20 +249,20 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 .wr-title { position: relative; z-index: 1; margin: 0; width: min(531px, 40.3%); line-height: 0; color: #000000; }   /* same letter size as the experience heading */
 .wr-title svg { display: block; width: 100%; height: auto; fill: currentColor; }
 /* the row fills the space under the heading; every image has the same width, so heights vary, centred on one line */
-.wr-strip { --wr-side: 250px; --wr-shift: 81px; position: relative; flex: none; height: 384px; align-self: stretch; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.wr-strip { --wr-h: 416px; --wr-gap: 44px; --wr-shift: 46px; position: relative; flex: none; height: 508px; align-self: stretch; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .wr-strip.is-dragging { cursor: grabbing; }
-/* every image gets about the same area (a --wr-side square's worth), so tall and wide pictures weigh the same;
-   the row's centre sits 81px low so the space above it matches the space below plus the projects' top padding */
+/* as in the skaar design: every image is the same height (--wr-h) at its own width, --wr-gap apart, 92px under the heading
+   (the row box is 92px plus the image height; the projects below bring their own top padding) */
 .wr-strip { opacity: 0; transition: opacity .6s ease; }
 .wr-strip.is-ready { opacity: 1; }
-.wr-item { position: absolute; left: 0; top: calc(50% + var(--wr-shift)); width: var(--wr-side); margin: 0; perspective: 900px; will-change: transform; }
+.wr-item { position: absolute; left: 0; top: calc(50% + var(--wr-shift)); width: 300px; margin: 0; perspective: 900px; will-change: transform; }
 .wr-item img { display: block; width: 100%; height: auto; background: #eeeeee; pointer-events: none; transform-origin: 50% 50%; }
 .wr-num { position: absolute; bottom: 100%; left: 0; margin-bottom: 12px; overflow: hidden; font: 500 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .04em; color: #050505; }
 .wr-num span { display: block; transform: translateY(105%); transition: transform .7s cubic-bezier(.16, 1, .3, 1); }
 @media (hover: hover) { .wr-item:hover .wr-num span { transform: none; } }
 @media (max-width: 760px) {
   .work-reveal { height: auto; padding-top: 44px; }
-  .wr-strip { --wr-side: 150px; --wr-shift: 12px; flex: none; height: 308px; }
+  .wr-strip { --wr-h: 200px; --wr-gap: 20px; --wr-shift: 12px; flex: none; height: 264px; }
   .wr-title { width: 58%; }
 }
 
@@ -1215,7 +1215,7 @@ document.querySelectorAll('.exp-heading, .wr-title').forEach(head => {
 });
 
 // A little bit of everything (after tlb.betteroff.studio's header strip): the images sit in one row under the
-// heading, centred on a line, each sized to about the same area so tall and wide pictures balance. The row loops forever. Drag it (mouse or
+// heading, centred on a line, all the same height at their own widths, as in the skaar design. The row loops forever. Drag it (mouse or
 // finger) and it glides on and eases to a stop; scrolling the page past it also slides it along. While it moves,
 // each image turns slightly in 3D against the motion and settles flat when it stops. Hovering an image shows its
 // number above it. Reduced motion: the row still drags, without the glide or the turn.
@@ -1234,14 +1234,14 @@ document.querySelectorAll('.exp-heading, .wr-title').forEach(head => {
   });
   section.appendChild(strip);
 
-  // each image's width comes from its shape: width = side / sqrt(height/width), so its area stays side x side
+  // every image is --wr-h tall; its width follows from its shape
   let offs = [], total = 0, slack = 0, target = 0, x = 0, tilt = 0;
   const measure = () => {
-    const side = parseFloat(getComputedStyle(strip).getPropertyValue('--wr-side')) || 250;
-    const gap = innerWidth <= 760 ? 16 : 32;
+    const cs = getComputedStyle(strip), h = parseFloat(cs.getPropertyValue('--wr-h')) || 416;
+    const gap = parseFloat(cs.getPropertyValue('--wr-gap')) || 44;
     let at = 0; offs = []; slack = 0;
     items.forEach(it => {
-      const r = it.ratio || 1, w = Math.round(side / Math.sqrt(r) * (r < 0.9 ? 1.35 : 1));   // landscape pictures get a third more room
+      const w = Math.round(h / (it.ratio || 1));   // every picture the same height, at its own width, as in the skaar design
       it.el.style.width = w + 'px';
       offs.push(at); at += w + gap; slack = Math.max(slack, w);
     });
