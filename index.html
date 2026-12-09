@@ -245,11 +245,11 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 
 /* ===== a little bit of everything: a row of images that glides sideways (after tlb.betteroff.studio) ===== */
 .about.about-exp { padding-bottom: 0; }   /* the heading below sits 92px under the experience list, as in the skaar design */
-.work-reveal { position: relative; height: 1376px; background: var(--white); overflow: hidden; display: flex; flex-direction: column; align-items: center; padding-top: 102px; }   /* 92px from the list to the text box (102 to the letters), and the open space below it, as in the design */
+.work-reveal { position: relative; height: auto; background: var(--white); overflow: hidden; display: flex; flex-direction: column; align-items: center; padding-top: 102px; }   /* 92px from the list to the text box (102 to the letters), and the open space below it, as in the design */
 .wr-title { position: relative; z-index: 1; margin: 0; width: min(531px, 40.3%); line-height: 0; color: #000000; }   /* same letter size as the experience heading */
 .wr-title svg { display: block; width: 100%; height: auto; fill: currentColor; }
 /* the row fills the space under the heading; every image has the same width, so heights vary, centred on one line */
-.wr-strip { --wr-side: 250px; --wr-shift: 81px; position: relative; flex: 1; align-self: stretch; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.wr-strip { --wr-side: 250px; --wr-shift: 81px; position: relative; flex: none; height: 560px; align-self: stretch; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .wr-strip.is-dragging { cursor: grabbing; }
 /* every image gets about the same area (a --wr-side square's worth), so tall and wide pictures weigh the same;
    the row's centre sits 81px low so the space above it matches the space below plus the projects' top padding */
@@ -262,7 +262,7 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 @media (hover: hover) { .wr-item:hover .wr-num span { transform: none; } }
 @media (max-width: 760px) {
   .work-reveal { height: 560px; padding-top: 44px; }
-  .wr-strip { --wr-side: 150px; --wr-shift: 12px; }
+  .wr-strip { --wr-side: 150px; --wr-shift: 12px; flex: 1; height: auto; }
   .wr-title { width: 58%; }
 }
 
