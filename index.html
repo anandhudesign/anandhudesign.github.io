@@ -406,58 +406,30 @@ html { overflow-x: clip; }
   .exp { font-size: 15px; }
   .exp td { padding: 14px 8px 14px 0; }
 }
-/* footer: dark sign-off, from webdrift.be */
-.footer { position: relative; overflow: hidden; color: var(--ink); background: var(--white); padding: 95px max(40px, env(safe-area-inset-right, 0px)) 0 max(40px, env(safe-area-inset-left, 0px)); }
-.footer a:not(.btn) { color: inherit; text-decoration: none; transition: color .3s; }
-.footer a:not(.btn):hover, .footer a:not(.btn):focus-visible { color: var(--red); outline: none; }
+/* footer (skaar design in Figma): a black sign-off, a big LET'S TALK, white buttons, the cat runner in white, then a rolling HELLO */
+.footer { position: relative; overflow: hidden; color: #ffffff; background: #000000; padding: 95px max(40px, env(safe-area-inset-right, 0px)) 0 max(40px, env(safe-area-inset-left, 0px)); }
 .f-head { display: grid; justify-items: center; text-align: center; }
-.f-talk { margin: 0; font-size: 128px; font-weight: 500; line-height: 1.005; letter-spacing: -0.05em; }
+.f-talk { margin: 0; font: 400 min(128px, calc((100vw - 40px) / 5.4))/1.005 "Boldonse", var(--sans); letter-spacing: -0.05em; text-transform: uppercase; white-space: nowrap; }
 .f-ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 59px; }
-.footer .btn { min-height: 46px; text-decoration: none; }
-.f-run { position: relative; height: 78px; margin: 0 0 53px; border-bottom: 1px solid var(--ink); cursor: pointer; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.footer .btn { min-height: 46px; text-decoration: none; color: #000000; background: #ffffff; transition: color .3s; }
+.footer .btn:focus-visible, .footer .btn:active { color: #ffffff; outline-color: #ffffff; }
+@media (hover: hover) { .footer .btn:hover { color: #ffffff; } }
+.f-run { position: relative; height: 78px; margin-top: 60px; cursor: pointer; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .f-run canvas { display: block; width: 100%; height: 78px; }
-.f-row { display: grid; grid-template-columns: 682fr 344fr 334fr; align-items: start; }
-.f-col { display: grid; justify-items: start; align-content: start; }
-.f-label { margin: 0 0 14px; font-family: var(--geist); font-size: 16px; line-height: 19px; color: var(--red); }
-.f-email { font-size: 32px; line-height: 53px; letter-spacing: -0.06em; overflow-wrap: anywhere; }
-.f-pages .f-label { margin-bottom: 24px; }
-.f-pages a { font-size: 24px; line-height: 32px; letter-spacing: -0.03em; margin-bottom: 6px; }
-.f-info { font-family: var(--geist); font-size: 18px; line-height: 19px; }
-.f-info span, .f-info a { margin-bottom: 14px; }
-.f-info a { font-size: 20px; }
-.f-info .gap { margin-top: 28px; }
-.f-col > :last-child { margin-bottom: 0; }
-.f-mute { opacity: .6; }
-.f-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: -5px; }
-.f-hello { height: 1.2em; margin: -0.17em 0 0 -0.07em; overflow: hidden; font-size: min(200px, calc((100vw - 80px) / 5.6)); font-weight: 600; line-height: 1.2; letter-spacing: -0.07em; color: var(--red); white-space: nowrap; }
-.f-hello-track { display: grid; }
+.f-foot { display: flex; justify-content: center; margin-top: clamp(120px, 28vw, 428px); padding-bottom: clamp(56px, 5.5vw, 84px); }
+/* Boldonse capitals stand about 1.2em tall: the row is cut to just their height so the waiting words stay hidden */
+.f-hello { height: 1.25em; margin: 0; overflow: hidden; font: 400 min(190px, calc((100vw - 40px) / 6.3))/1.921 "Boldonse", var(--sans); text-transform: uppercase; color: #ffffff; white-space: nowrap; }
+.f-hello-track { display: grid; justify-items: center; margin-top: -0.3em; }
 .f-word { grid-area: 1 / 1; display: flex; }
 .f-word + .f-word { visibility: hidden; }
 .f-word i { display: inline-block; font-style: normal; will-change: transform; }
-.f-meta { display: grid; justify-items: end; gap: 16px; padding-bottom: 61px; font-family: var(--mono); font-size: 12px; line-height: 19px; }
-.f-top { border: 0; padding: 0; background: none; color: inherit; font: inherit; font-family: var(--geist); cursor: pointer; transition: color .3s; }
-.f-top:hover, .f-top:focus-visible { color: var(--red); outline: none; }
 @media (max-width: 760px) {
-  .footer { padding-top: 64px; }
-  .f-talk { font-size: 72px; }
+  .footer { padding: 64px max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px)); }
   .f-ctas { margin-top: 32px; }
-  .f-run { margin: 24px 0 36px; }
-  .f-row { grid-template-columns: 1fr 1fr; gap: 36px 16px; }
-  .f-contact { grid-column: 1 / -1; }
-  .f-email { font-size: 19px; line-height: 30px; }
-  .f-pages a { font-size: 20px; line-height: 30px; margin-bottom: 2px; }
-  .f-pages a, .f-info a, .f-email, .f-top, .logo { display: inline-flex; align-items: center; min-height: 44px; }
-  .f-pages a { margin-bottom: 0; }
-  .f-info a { margin-bottom: 0; }
-  .f-pages .f-label { margin-bottom: 14px; }
-  .f-label { font-size: 14px; }
-  .f-info { font-size: 13px; }
-  .f-info a { font-size: 15px; }
-  .f-info span, .f-info a { margin-bottom: 10px; }
-  .f-foot { flex-direction: column-reverse; align-items: stretch; margin-top: 46px; gap: 28px; }
-  .f-meta { grid-auto-flow: column; justify-content: space-between; padding-bottom: 0; }
+  .f-run { margin-top: 36px; }
+  .logo { display: inline-flex; align-items: center; min-height: 44px; }
   /* leave room for the bottom menu pill */
-  .f-hello { margin-bottom: 70px; }
+  .f-foot { margin-top: 120px; padding-bottom: 120px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn, .btn::before, .dock-tip, .tile img, .tile-chip, .menu *, .menu-box { transition: none !important; }
@@ -594,34 +566,9 @@ html { overflow-x: clip; }
       </a>
     </div>
   </div>
-  <div class="f-run" tabindex="0" role="button" aria-label="Mini game: bring the cat to the line, then help it jump the blocks. Press space or tap to play."><canvas aria-hidden="true"></canvas></div>
-  <div class="f-row">
-    <div class="f-col f-contact">
-      <p class="f-label">Contact</p>
-      <a class="f-email" href="mailto:Anandhusatheesh700@gmail.com">Anandhusatheesh700@gmail.com</a>
-    </div>
-    <nav class="f-col f-pages" aria-label="Footer">
-      <p class="f-label">Menu</p>
-      <a href="#top">Home</a>
-      <a href="#about">About</a>
-      <a href="#experience">Experience</a>
-      <a href="#work">Selected works</a>
-    </nav>
-    <div class="f-col f-info">
-      <p class="f-label">Based in</p>
-      <span>India · <time class="f-clock">11:00 AM</time></span>
-      <span>Brand · Graphic · Motion</span>
-      <p class="f-label gap">Socials</p>
-      <a href="https://www.linkedin.com/in/anandhu-satheesh-0430b9236" target="_blank" rel="noopener">LinkedIn</a>
-      <a href="https://www.behance.net/anandhusatheesh" target="_blank" rel="noopener">Behance</a>
-    </div>
-  </div>
+  <div class="f-run" tabindex="0" role="button" aria-label="Mini game: bring the cat here, then help it jump the blocks. Press space or tap to play."><canvas aria-hidden="true"></canvas></div>
   <div class="f-foot">
-    <p class="f-hello" aria-label="Hello"><span class="f-hello-track" aria-hidden="true"><span class="f-word">Hello.</span><span class="f-word">Namaste.</span><span class="f-word">Vanakkam.</span><span class="f-word">Hola.</span><span class="f-word">Bonjour.</span><span class="f-word">Ciao.</span><span class="f-word">Hej.</span><span class="f-word">Hello.</span></span></p>
-    <div class="f-meta">
-      <button class="f-top" type="button">Back to top ↑</button>
-      <span class="f-mute">© 2026 Skaar</span>
-    </div>
+    <p class="f-hello" aria-label="Hello"><span class="f-hello-track" aria-hidden="true"><span class="f-word">Hello</span><span class="f-word">Namaste</span><span class="f-word">Vanakkam</span><span class="f-word">Hola</span><span class="f-word">Bonjour</span><span class="f-word">Ciao</span><span class="f-word">Hej</span><span class="f-word">Hello</span></span></p>
   </div>
 </footer>
 
@@ -702,10 +649,9 @@ html { overflow-x: clip; }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { set(false); btn.focus(); } });
 })();
 
-// Footer: hello in many languages, letters rolling up with GSAP; back to top
+// Footer: hello in many languages, letters rolling up with GSAP
 (function () {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelector('.f-top').addEventListener('click', () => window.lenis ? lenis.scrollTo(0, { duration: 1.6 }) : scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }));
   if (reduce || !window.gsap) return;
   const hello = document.querySelector('.f-hello');
   // the last word repeats the first, so the loop wraps without a jump
@@ -741,7 +687,7 @@ html { overflow-x: clip; }
   if (bg.startsWith('url(')) sheet.src = bg.slice(4, -1).replace(/^"|"$/g, '');
   const SPR = { run: [[3, 0], [3, 1]], sit: [3, 3], oops: [7, 3] }; // oneko sheet cells
   const H = 78, FOOT = 26, CELL = 6, G = 2100, V0 = 430;
-  const INK = '#050505';
+  const INK = '#ffffff';
   let W = 0, catX = 80, cx = 80, mode = reduce ? 'demo' : 'empty', y = 0, vy = 0, t = 0, speed = 300, score = 0, overFor = 0, gap = 0;
   let hi = +(localStorage.getItem('skaar-runner-hi') || 0);
   let blocks = [];
@@ -778,7 +724,7 @@ html { overflow-x: clip; }
     }
     ctx.font = '12px "Space Mono", ui-monospace, monospace';
     ctx.textBaseline = 'top';
-    ctx.fillStyle = 'rgba(5, 5, 5, .5)';
+    ctx.fillStyle = 'rgba(255, 255, 255, .55)';
     ctx.textAlign = 'left';
     if (!reduce) ctx.fillText(mode === 'empty' ? (touch ? 'Tap to call the cat' : 'Bring the cat here to play') : mode === 'over' ? 'Oops! Tap to try again' : mode === 'demo' ? (touch ? 'Tap to play' : 'Tap or press space to play') : '', 0, 4);
     ctx.fillStyle = INK;
@@ -903,8 +849,7 @@ html { overflow-x: clip; }
 (function () {
   const el = document.getElementById('clock');
   const fmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
-  const foot = document.querySelector('.f-clock');
-  const tick = () => { const d = new Date(); el.textContent = foot.textContent = fmt.format(d); el.dateTime = foot.dateTime = d.toISOString(); };
+  const tick = () => { const d = new Date(); el.textContent = fmt.format(d); el.dateTime = d.toISOString(); };
   tick(); setInterval(tick, 15000);
 })();
 
