@@ -317,32 +317,34 @@ html { overflow-x: clip; }
   .tl-cell { flex-basis: calc((100% - 4 * var(--gap)) / 4.4); }
 }
 
-/* ===== work grid: statement, then a 2x2 of project tiles; the label stretches into a red bar on hover ===== */
-.work { position: relative; background: var(--white); padding: 162px max(40px, env(safe-area-inset-right, 0px)) 108px max(40px, env(safe-area-inset-left, 0px)); }
-.work-intro { margin: 0 0 136px; padding-left: clamp(0px, calc(27.6vw - 40px), 358px); max-width: calc(921px + 358px); font-size: 36px; line-height: 1.22; letter-spacing: -0.03em; color: #000000; }
-/* pixel glyphs: six 3x3 grids of 4px squares that keep reshuffling, beside the statement */
-.pixels { position: absolute; left: max(40px, env(safe-area-inset-left, 0px)); top: 170px; display: grid; grid-template-columns: repeat(3, 20px); gap: 20px; color: var(--ink); }
-.pixels svg { display: block; width: 20px; height: 20px; }
-.pixels rect { fill: currentColor; }
-.work-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.tile { position: relative; aspect-ratio: 670 / 470; overflow: hidden; background: #f0f0f0; outline: none; }
-.tile img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); }
-.tile:hover img, .tile:focus-visible img { transform: scale(1.03); }
-.tile-chip { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 8px; width: max-content; padding: 8px 14px 8px 12px; overflow: hidden; white-space: nowrap; background: #ffffff; color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.4; letter-spacing: .05em; text-transform: uppercase; transition: max-width .5s var(--ease), background-color .3s, color .3s; }
-.tile-chip i { font-style: normal; font-weight: 400; }
-.tile-chip.ready { width: 100%; max-width: var(--chip-w); }
-.tile:hover .tile-chip, .tile:focus-visible .tile-chip { background: var(--red); color: #ffffff; max-width: 100%; }
-.tile:focus-visible { box-shadow: inset 0 0 0 3px var(--red); }
-.tile-link { display: block; height: 100%; color: inherit; text-decoration: none; outline: none; }
-.tile:has(.tile-link:focus-visible) img { transform: scale(1.03); }
-.tile:has(.tile-link:focus-visible) .tile-chip { background: var(--red); color: #ffffff; max-width: 100%; }
-.tile:has(.tile-link:focus-visible) { box-shadow: inset 0 0 0 3px var(--red); }
+/* ===== case studies: dark band, a giant outlined title and a row of square cards that slide left while the section is held ===== */
+.cases { --gap: clamp(24px, 4.5vh, 48px); --s: min(826px, calc(100svh - 15vw - 2 * var(--gap) - 48px), 82vw); position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--gap); height: 100svh; min-height: 520px; padding: 24px 0; overflow: hidden; background: #000000; color: #ffffff; }
+.cases-head { margin: 0 0 0 -7.9vw; width: 107vw; line-height: 0; will-change: transform; }
+.cases-head svg { display: block; width: 100%; height: auto; fill: currentColor; }
+.cases-row { display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; will-change: transform; }
+.cs-card { position: relative; flex: 0 0 var(--s); height: var(--s); overflow: hidden; border: 2px solid #000000; background: #141414; }
+.cs-card img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); }
+.cs-card:has(img)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, .45), transparent 22%, transparent 70%, rgba(0, 0, 0, .6)); pointer-events: none; }
+.cs-link { position: absolute; inset: 0; color: inherit; text-decoration: none; outline: none; }
+.cs-link:hover img, .cs-link:focus-visible img { transform: scale(1.03); }
+.cs-link:focus-visible { box-shadow: inset 0 0 0 3px var(--red); z-index: 3; }
+.cs-tag, .cs-name, .cs-lede { position: absolute; left: 24px; right: 24px; z-index: 2; margin: 0; font-family: var(--geist); }
+.cs-tag { top: 24px; font-size: 14px; line-height: 20px; color: #a1a1a1; }
+.cs-card:has(img) .cs-tag { color: #d6d6d6; }
+.cs-name { bottom: 24px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; line-height: 24px; }
+.cs-name i { font-style: normal; font-weight: 400; opacity: 0; transform: translate(-6px, 6px); transition: opacity .3s, transform .4s var(--ease); }
+.cs-link:hover .cs-name i, .cs-link:focus-visible .cs-name i { opacity: 1; transform: none; }
+.cs-lede { bottom: 24px; max-width: 30ch; font-size: clamp(16px, 1.6vw, 22px); font-weight: 700; line-height: 1.35; }
+.cases.is-still { height: auto; min-height: 0; padding: 72px 0; }
+.cases.is-still .cases-row { overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 16px; }
+.cases.is-still .cs-card { scroll-snap-align: start; }
 @media (max-width: 760px) {
-  .work { padding: 24px 16px 80px; }
-  .work-intro { padding-left: 0; margin-bottom: 64px; font-size: 24px; }
-  .pixels { position: static; margin-bottom: 24px; grid-template-columns: repeat(3, 16px); gap: 14px; }
-  .pixels svg { width: 16px; height: 16px; }
-  .work-grid { grid-template-columns: 1fr; gap: 12px; }
+  .cases { --gap: 28px; }
+  .cases-row { gap: 10px; }
+  .cs-tag, .cs-name, .cs-lede { left: 16px; right: 16px; }
+  .cs-tag { top: 16px; font-size: 12px; }
+  .cs-name, .cs-lede { bottom: 16px; }
+  .cs-lede { font-size: 15px; }
 }
 
 /* ===== cursor ===== */
@@ -569,14 +571,14 @@ html { overflow-x: clip; }
   </div>
 </section>
 
-<section class="work" id="work" aria-label="Projects">
-  <div class="pixels" aria-hidden="true"></div>
-  <p class="work-intro" data-reveal data-mark="Exceptional design">Good design captures attention. Exceptional design creates connection. I craft visual identities and brand experiences that do both.</p>
-  <ul class="work-grid">
-    <li class="tile" tabindex="0"><img src="images/cover-revolte.jpg" alt="Revolte campaign: close-up of an eye in motion blur" loading="lazy"><span class="tile-chip"><i aria-hidden="true">→</i>Revolte</span></li>
-    <li class="tile"><a class="tile-link" data-cursor="view" href="https://www.behance.net/gallery/192556535/Fade" target="_blank" rel="noopener"><img src="images/cover-fade.jpg" alt="Fade: a road bike’s handlebars in the dark with the Fade logo" loading="lazy"><span class="tile-chip"><i aria-hidden="true">→</i>Fade</span></a></li>
-    <li class="tile"><a class="tile-link" data-cursor="view" href="https://www.behance.net/gallery/237943409/Payhug" target="_blank" rel="noopener"><img src="images/cover-payhug.jpg" alt="Payhug ad: a man lying in the grass with a “You’ve been hugged!” notification" loading="lazy"><span class="tile-chip"><i aria-hidden="true">→</i>Payhug</span></a></li>
-    <li class="tile"><a class="tile-link" data-cursor="view" href="https://www.behance.net/gallery/240040717/Brand-Ad-Collection" target="_blank" rel="noopener"><img src="images/cover-zrika.jpg" alt="Zrika campaign: a woman in green against a blur of light" loading="lazy"><span class="tile-chip"><i aria-hidden="true">→</i>Zrika</span></a></li>
+<section class="cases" id="work" aria-label="Selected works">
+  <h2 class="cases-head" aria-label="My Ctrl+Z life"><svg viewBox="0 0 1618 227" aria-hidden="true"><path d="M61.9659 1.8717L76.1941 90.9851C77.0678 96.6015 77.8167 102.78 78.4407 109.519C79.1895 116.134 79.8136 123.373 80.3128 131.236C80.6872 137.227 80.9369 142.406 81.0617 146.775C81.3113 151.018 81.4985 155.324 81.6233 159.692C81.7481 163.936 81.9353 169.178 82.185 175.418C82.3098 179.162 82.3722 182.782 82.3722 186.277V196.573H86.1164C86.1164 189.709 86.1788 182.657 86.3036 175.418C86.5533 168.179 86.8029 160.816 87.0525 153.327C87.3021 145.464 87.6765 138.038 88.1758 131.049C88.675 123.935 89.299 116.945 90.0479 110.081C90.4223 106.711 90.7968 103.466 91.1712 100.346C91.5456 97.1008 91.9824 93.9805 92.4817 90.9851L106.523 1.8717H168.49V224.655H124.495V198.258C124.495 188.523 124.745 177.79 125.244 166.058C125.743 154.201 126.43 142.718 127.303 131.61C128.177 119.754 129.113 108.022 130.112 96.4143C131.11 84.8071 132.233 73.3247 133.481 61.9671C133.981 56.3507 134.542 50.8591 135.166 45.4924C135.665 40.1256 136.165 34.946 136.664 29.9537H132.92C132.171 37.6918 131.36 44.9931 130.486 51.8576C129.612 58.7221 128.676 65.649 127.678 72.6383C126.804 79.6275 125.806 87.3657 124.682 95.8527C123.684 102.967 122.498 110.58 121.125 118.693C119.877 126.805 118.567 134.855 117.194 142.843C115.821 150.831 114.51 158.195 113.262 164.934C112.264 170.426 111.265 175.793 110.267 181.035C109.144 186.277 108.083 191.394 107.084 196.386L101.093 224.655H67.3951L61.4043 196.386C59.9066 188.898 58.4713 181.846 57.0984 175.231C55.8503 168.616 54.6022 161.814 53.3541 154.825C52.1061 147.711 50.7956 139.723 49.4227 130.862C47.1761 117.382 45.1792 104.777 43.4318 93.0445C41.6845 81.1877 40.3116 70.7661 39.3132 61.7799C38.5643 56.2883 37.8779 50.8591 37.2538 45.4924C36.6298 40.1256 36.0681 34.946 35.5689 29.9537H31.8246C32.8231 39.5639 33.884 49.9231 35.0073 61.031C36.1305 72.139 37.2538 83.9334 38.3771 96.4143C39.1259 105.401 39.75 113.451 40.2492 120.565C40.8733 127.679 41.4349 134.793 41.9341 141.907C42.4334 149.021 42.8702 157.071 43.2446 166.058C43.7439 177.166 43.9935 187.899 43.9935 198.258V224.655H-0.00158978V1.8717H61.9659ZM223.63 1.8717L238.046 63.0904C238.795 66.0858 239.294 68.4572 239.543 70.2045C239.918 71.9518 240.23 73.7615 240.479 75.6337C240.854 77.381 241.291 79.9396 241.79 83.3094C242.289 86.5544 242.726 90.1115 243.1 93.9805C243.475 97.8496 243.724 101.157 243.849 103.903C243.849 105.401 243.912 106.961 244.037 108.583C244.037 110.206 244.037 111.766 244.037 113.263H247.781C247.781 110.518 247.843 107.397 247.968 103.903C248.218 100.283 248.53 96.9135 248.904 93.7933C249.154 90.4235 249.466 86.9913 249.84 83.4966C250.339 79.8772 250.963 76.3201 251.712 72.8255C251.962 71.2029 252.274 69.5804 252.648 67.9579C253.023 66.3354 253.397 64.7129 253.772 63.0904L268.187 1.8717H312.182L268 146.213V224.655H224.005V146.213L179.635 1.8717H223.63ZM410.427 113.638C410.427 121.251 411.363 128.615 413.235 135.729C415.232 142.843 418.289 149.583 422.408 155.948C426.028 161.564 430.521 166.494 435.888 170.738C441.379 174.981 447.37 178.102 453.86 180.099C460.6 182.345 467.651 183.468 475.015 183.468C487.121 183.468 497.793 180.66 507.029 175.044C516.14 169.427 523.129 161.689 527.996 151.829C529.12 149.458 530.118 146.962 530.992 144.341C531.865 141.595 532.614 138.787 533.238 135.916H578.169C577.171 146.775 574.675 156.635 570.681 165.496C566.812 174.357 561.82 182.47 555.704 189.834C542.849 205.31 526.499 216.043 506.654 222.034C496.669 225.03 486.248 226.527 475.389 226.527C464.531 226.527 453.548 224.842 442.44 221.473C431.457 218.103 420.786 212.549 410.427 204.811C401.315 198.071 393.453 189.896 386.838 180.286C380.223 170.551 375.23 160.192 371.861 149.208C370.113 143.592 368.74 137.788 367.742 131.798C366.868 125.807 366.431 119.629 366.431 113.263C366.431 100.283 368.241 88.1769 371.861 76.9442C375.605 65.5866 380.66 55.2898 387.025 46.054C394.139 35.9445 402.439 27.5199 411.924 20.7802C421.41 13.9157 430.895 8.86099 440.381 5.61596C445.872 3.86865 451.551 2.49575 457.417 1.49728C463.283 0.498814 469.274 -0.000423431 475.389 -0.000423431C496.857 -0.000423431 516.327 5.67837 533.8 17.036C542.162 22.5275 549.526 29.1424 555.891 36.8806C562.256 44.4939 567.311 52.6689 571.055 61.4055C574.8 70.3917 577.171 80.1268 578.169 90.6107H533.238C532.24 84.9943 530.43 79.6899 527.809 74.6976C525.313 69.5804 522.38 65.1497 519.01 61.4055C515.516 57.6612 511.522 54.4162 507.029 51.6704C502.535 48.7998 497.605 46.6156 492.239 45.1179C486.622 43.745 480.881 43.0586 475.015 43.0586C467.027 43.0586 459.726 44.3067 453.111 46.8028C446.496 49.1742 440.817 52.1696 436.075 55.7891C425.216 64.4009 417.728 75.8833 413.609 90.2363C412.486 93.8557 411.675 97.6624 411.175 101.656C410.676 105.525 410.427 109.519 410.427 113.638ZM608.141 224.655V43.0586H573.507V1.8717H686.771V43.0586H652.136V224.655H608.141ZM819.648 59.9078C819.648 71.0157 817.339 80.5012 812.721 88.3642C810.599 92.1084 807.978 95.4158 804.858 98.2865C801.863 101.157 798.118 103.591 793.625 105.588C789.382 107.335 784.826 108.458 779.959 108.958V111.953C784.452 111.953 789.007 113.388 793.625 116.259C797.994 119.13 801.426 122.936 803.922 127.679C804.546 128.927 805.045 130.175 805.42 131.423C805.919 132.671 806.356 133.919 806.73 135.167L829.009 224.655H785.014L758.991 130.487H744.763V224.655H700.768V1.8717H766.292C772.283 1.8717 778.024 2.80777 783.516 4.6799C789.132 6.42723 794.187 9.04821 798.68 12.5429C803.173 16.1623 806.918 20.281 809.913 24.8989C813.033 29.5168 815.467 34.8212 817.214 40.812C818.837 46.9277 819.648 53.2929 819.648 59.9078ZM744.763 89.3002H755.06C757.431 89.3002 759.677 88.9882 761.799 88.3642C764.046 87.7401 766.105 86.7416 767.977 85.3687C771.222 82.7478 773.531 79.0035 774.904 74.136C775.403 72.0142 775.653 69.3932 775.653 66.273C775.653 59.1589 773.843 53.5425 770.224 49.4238C766.604 45.1803 761.55 43.0586 755.06 43.0586H744.763V89.3002ZM843.006 224.655V1.8717H887.001V183.468H932.868V224.655H843.006ZM947.904 132.921V93.6061H976.734V59.5333H1018.86V93.6061H1047.69V132.921H1018.86V166.994H976.734V132.921H947.904ZM1062.63 224.655V202.19L1122.73 43.0586H1064.5V1.8717H1174.02V24.3373L1113.93 183.468H1175.89V224.655H1062.63ZM1241.38 224.655V1.8717H1285.38V183.468H1331.24V224.655H1241.38ZM1348.15 224.655V1.8717H1392.15V224.655H1348.15ZM1414.7 1.8717H1507.37V43.0586H1458.7V91.1723H1503.63V132.359H1458.7V224.655H1414.7V1.8717ZM1617.82 224.655H1524.21V1.8717H1616.88V43.0586H1568.21V85.556H1613.14V126.743H1568.21V183.468H1617.82V224.655Z"/></svg></h2>
+  <ul class="cases-row">
+    <li class="cs-card"><span class="cs-tag">Selected works</span><p class="cs-lede">Good design captures attention. Exceptional design creates connection. I craft visual identities and brand experiences that do both.</p></li>
+    <li class="cs-card"><img src="images/work-revolte.jpg" alt="Revolte campaign: close-up of an eye in motion blur" width="1200" height="1200" loading="lazy"><span class="cs-tag">01</span><span class="cs-name">Revolte</span></li>
+    <li class="cs-card"><a class="cs-link" data-cursor="view" href="https://www.behance.net/gallery/237943409/Payhug" target="_blank" rel="noopener"><img src="images/work-payhug.jpg" alt="Payhug ad: a man lying in the grass with a “You’ve been hugged!” notification" width="1200" height="1200" loading="lazy"><span class="cs-tag">02</span><span class="cs-name">Payhug<i aria-hidden="true">↗</i></span></a></li>
+    <li class="cs-card"><a class="cs-link" data-cursor="view" href="https://www.behance.net/gallery/240040717/Brand-Ad-Collection" target="_blank" rel="noopener"><img src="images/work-zrika.jpg" alt="Zrika campaign: a woman in green against a blur of light" width="1200" height="1200" loading="lazy"><span class="cs-tag">03</span><span class="cs-name">Zrika<i aria-hidden="true">↗</i></span></a></li>
+    <li class="cs-card"><a class="cs-link" data-cursor="view" href="https://www.behance.net/gallery/192556535/Fade" target="_blank" rel="noopener"><img src="images/work-fade.jpg" alt="Fade: a road bike’s handlebars in the dark with the Fade logo" width="1200" height="1200" loading="lazy"><span class="cs-tag">04</span><span class="cs-name">Fade<i aria-hidden="true">↗</i></span></a></li>
   </ul>
 </section>
 
@@ -1500,6 +1502,20 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   }
 })();
 
+// Case studies: the section holds while the card row slides left to its last card, the title drifting after it more slowly
+(() => {
+  const sec = document.querySelector('.cases');
+  if (!sec || !window.gsap || !window.ScrollTrigger) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { sec.classList.add('is-still'); return; }
+  const row = sec.querySelector('.cases-row'), head = sec.querySelector('.cases-head');
+  let shift = 0;
+  const measure = () => { shift = Math.max(0, row.scrollWidth - innerWidth); };
+  measure();
+  gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + Math.max(innerHeight * 0.6, shift * 1.15), pin: true, scrub: 0.8, invalidateOnRefresh: true, onRefreshInit: measure } })
+    .fromTo(row, { x: 0 }, { x: () => -shift, ease: 'none' }, 0)
+    .fromTo(head, { x: 0 }, { x: () => -innerWidth * 0.3, ease: 'none' }, 0);
+})();
+
 // Cursor: the normal arrow stays, and a small red dot springs after it with a fading tail.
 // Over anything with data-cursor, a round label with that word grows under the pointer instead.
 (function () {
@@ -1676,18 +1692,6 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
     let i; do { i = Math.floor(Math.random() * cells.length); } while (i === last);
     last = i; shuffle(cells[i]);
   }, 140);
-})();
-
-// Work tiles: remember each label's natural width so it can stretch from there to the full tile on hover
-(() => {
-  const chips = [...document.querySelectorAll('.tile-chip')];
-  const fit = () => chips.forEach(c => {
-    c.classList.remove('ready');
-    c.style.setProperty('--chip-w', Math.ceil(c.getBoundingClientRect().width) + 'px');
-    c.classList.add('ready');
-  });
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(fit);
-  addEventListener('resize', fit);
 })();
 
 // Tools dock: icons swell toward the pointer and push their neighbours apart, like the macOS dock
