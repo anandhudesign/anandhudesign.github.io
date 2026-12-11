@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://unpkg.com/lenis@1.3.30/dist/lenis.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Patrick+Hand+SC&family=Geist+Mono&family=Poppins:wght@400;500&family=Space+Mono&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Boldonse&family=Patrick+Hand+SC&family=Geist+Mono&family=Poppins:wght@400;500&family=Space+Mono&display=swap">
 <style>
 /* Layout: hero1 from Figma — corner nav, centred portrait, services bottom-left, intro bottom-right. Single light look by design. */
 :root {
@@ -167,7 +167,7 @@ html { overflow-x: clip; }
 .ctas { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 /* buttons: black at rest; on hover, focus or press a red fill wipes up from the bottom edge */
 .btn { font: inherit; font-size: 16px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 12px 20px; border-radius: 2px; border: 0; color: #ffffff; background: var(--ink); cursor: pointer; text-decoration: none; }
-.btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--red); transform: scaleY(0); transform-origin: 50% 100%; transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
+.btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #0057ff; transform: scaleY(0); transform-origin: 50% 100%; transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
 .btn:focus-visible::before, .btn:active::before { transform: scaleY(1); }
 @media (hover: hover) { .btn:hover::before { transform: scaleY(1); } }
 .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -243,17 +243,17 @@ html { overflow-x: clip; }
 }
 
 /* ===== services strip: a band of words that slides left forever ===== */
-.strip { overflow: hidden; background: var(--red); color: #f8f8f8; padding-block: 18px; }
+.strip { overflow: hidden; background: #0057ff; color: #ffffff; padding-block: 18px; }
 .strip-track { display: flex; width: max-content; animation: strip-run var(--strip-dur, 40s) linear infinite; }
 .strip-group { display: flex; align-items: center; gap: 48px; padding-right: 48px; margin: 0; list-style: none; }
-.strip-group li { display: flex; align-items: center; gap: 48px; white-space: nowrap; font: 400 48px/1 var(--sans); letter-spacing: -0.04em; text-transform: uppercase; }
+.strip-group li { display: flex; align-items: center; gap: 48px; white-space: nowrap; font: 400 40px/1.3 "Boldonse", var(--sans); letter-spacing: 0; text-transform: uppercase; }
 .strip-star { width: 34px; height: 34px; flex: none; }
 @keyframes strip-run { to { transform: translateX(-50%); } }
 @media (max-width: 760px) {
   .strip { padding-block: 12px; }
   .strip-group, .strip-group li { gap: 28px; }
   .strip-group { padding-right: 28px; }
-  .strip-group li { font-size: 28px; }
+  .strip-group li { font-size: 22px; }
   .strip-star { width: 22px; height: 22px; }
 }
 
