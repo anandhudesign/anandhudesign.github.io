@@ -302,7 +302,11 @@ html { overflow-x: clip; }
 .wr-strip { opacity: 0; transition: opacity .6s ease; }
 .wr-strip.is-ready { opacity: 1; }
 .wr-item { position: absolute; left: 0; top: calc(50% + var(--wr-shift)); width: 300px; margin: 0; perspective: 900px; will-change: transform; }
-.wr-item img, .wr-item video { display: block; width: 100%; height: auto; background: #eeeeee; pointer-events: none; transform-origin: 50% 50%; transform: rotateY(var(--tilt, 0deg)); }
+.wr-item { background: #f0f0f0; transition: background-color .6s ease; }   /* a soft placeholder until the picture lands */
+.wr-item.is-loaded { background: transparent; }
+.wr-item img:not(.is-loaded), .wr-item video:not(.is-loaded) { opacity: 0; }
+.wr-item img, .wr-item video { transition: opacity .6s ease; }
+.wr-item img, .wr-item video { display: block; width: 100%; height: auto; pointer-events: none; transform-origin: 50% 50%; transform: rotateY(var(--tilt, 0deg)); }
 /* the liquid layer: a canvas laid exactly over the image under the pointer, drawn from the same picture */
 .wr-item canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none; transform-origin: 50% 50%; transform: rotateY(var(--tilt, 0deg)); }
 .wr-num { position: absolute; bottom: 100%; left: 0; margin-bottom: 12px; overflow: hidden; font: 500 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .04em; color: #050505; }
@@ -1003,6 +1007,42 @@ const TRAIL_IMAGES = [
   'library/img1.png', 'library/img23.png', 'library/img3.png', 'library/img4.jpg', 'library/img5.jpg', 'library/img6.png', 'library/img7.png', 'library/img8.png', 'library/img9.png', 'library/img22.png', 'library/img11.png', 'library/img12.png',
   'library/img13.png', 'library/img14.png', 'library/img15.png', 'library/img16.png', 'library/img18.png', 'library/img19.jpg', 'library/img20.png', 'library/img24.png', 'library/img25.jpg', 'library/img26.jpg', 'library/img27.png', 'library/img28.png',
 ];
+// each file's own pixel size (width, height), so the row can lay itself out before anything has downloaded
+const TRAIL_SIZES = {
+  'trail/tunics-brighten.jpg': [2000, 1999],
+  'trail/tunics-anim.gif': [1080, 1080],
+  'trail/3d-sponge.mp4': [1080, 1350],
+  'trail/beat-burst-cup.webp': [2000, 2000],
+  'trail/digitathya-sign.jpg': [2000, 1500],
+  'trail/payhug-hugcoin.mp4': [1080, 1080],
+  'trail/payhug-phone.png': [1920, 1280],
+  'trail/beat-burst-billboard.jpg': [2000, 1125],
+  'trail/digitathya-posters.jpg': [2000, 1333],
+  'library/img1.png': [3240, 3240],
+  'library/img23.png': [1400, 1400],
+  'library/img3.png': [3840, 2160],
+  'library/img4.jpg': [2117, 4096],
+  'library/img5.jpg': [1804, 4096],
+  'library/img6.png': [4096, 2293],
+  'library/img7.png': [3840, 2160],
+  'library/img8.png': [780, 1688],
+  'library/img9.png': [780, 1874],
+  'library/img22.png': [1920, 1235],
+  'library/img11.png': [3840, 2160],
+  'library/img12.png': [3840, 2160],
+  'library/img13.png': [2800, 1470],
+  'library/img14.png': [3106, 4096],
+  'library/img15.png': [1920, 1008],
+  'library/img16.png': [1920, 1152],
+  'library/img18.png': [1920, 1080],
+  'library/img19.jpg': [2800, 1575],
+  'library/img20.png': [1920, 1108],
+  'library/img24.png': [2160, 3840],
+  'library/img25.jpg': [2117, 4096],
+  'library/img26.jpg': [2896, 4096],
+  'library/img27.png': [1080, 1080],
+  'library/img28.png': [2160, 2160],
+};
 // Experience rows: the hover fill grows from the edge the pointer entered and shrinks toward the edge it left.
 document.querySelectorAll('.exp-item').forEach(li => {
   const edge = e => { const r = li.getBoundingClientRect(); li.style.setProperty('--exp-o', e.clientY < r.top + r.height / 2 ? '50% 0%' : '50% 100%'); };
@@ -1283,11 +1323,12 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
     const fig = document.createElement('figure');
     fig.className = 'wr-item';
     const src = 'images/' + name + (name.includes('.') ? '' : '.jpg'), vid = /\.mp4$/.test(name);
+    const [w, h] = TRAIL_SIZES[name] || [1, 1], wh = ' width="' + w + '" height="' + h + '"';
     fig.innerHTML = '<div class="wr-num"><span>' + String(i + 1).padStart(2, '0') + '</span></div>' + (vid
-      ? '<video src="' + src + '" muted loop playsinline preload="metadata" draggable="false"></video>'
-      : '<img src="' + src + '" alt="" decoding="async" draggable="false">');
+      ? '<video data-src="' + src + '"' + wh + ' muted loop playsinline preload="none" draggable="false"></video>'
+      : '<img data-src="' + src + '"' + wh + ' alt="" decoding="async" draggable="false">');
     strip.appendChild(fig);
-    return { el: fig, img: fig.querySelector('img, video'), vid, moving: vid || /\.gif$/.test(name) };
+    return { el: fig, img: fig.querySelector('img, video'), vid, moving: vid || /\.gif$/.test(name), ratio: h / w };
   });
   section.appendChild(strip);
 
@@ -1318,20 +1359,29 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   if (!window.gsap) return;
   measure(); place();
   addEventListener('resize', () => { measure(); place(); });
-  // lay the row out once every picture's shape is known, then fade it in
-  const shapes = Promise.all(items.map(it => new Promise(res => {
-    if (it.vid) { if (it.img.readyState >= 1) res(); else { it.img.onloadedmetadata = res; it.img.onerror = res; } }
-    else if (it.img.complete) res(); else { it.img.onload = res; it.img.onerror = res; }
-  }).then(() => {
-    const w = it.vid ? it.img.videoWidth : it.img.naturalWidth, h = it.vid ? it.img.videoHeight : it.img.naturalHeight;
-    it.ratio = w ? h / w : 1;
-  })));
+  // the shapes are known up front, so the row is laid out and shown at once. The full-size originals then load in
+  // the order the row shows them, three at a time, so the first pictures aren't queued behind the last ones; each
+  // fades in as it lands.
+  measure(); place(); strip.classList.add('is-ready');
+  let nextUp = 0, rowOn = false;
+  const loadNext = () => {
+    if (nextUp >= items.length) return;
+    const it = items[nextUp++], m = it.img;
+    let done = false;
+    const landed = () => { if (done) return; done = true; m.classList.add('is-loaded'); it.el.classList.add('is-loaded'); loadNext(); };
+    if (it.vid) { m.addEventListener('loadeddata', landed, { once: true }); m.preload = 'auto'; }
+    else m.addEventListener('load', landed, { once: true });
+    m.addEventListener('error', landed, { once: true });
+    if (!it.vid) m.fetchPriority = nextUp <= 6 ? 'high' : 'low';
+    m.src = m.dataset.src;
+    if (it.vid && rowOn && !still) m.play().catch(() => {});   // its file arrived while the row is on screen
+  };
+  // start once the visitor is heading for the row, so the hero above loads first
+  new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); for (let k = 0; k < 3; k++) loadNext(); } },
+    { rootMargin: '150% 0px' }).observe(section);
   // videos play only while the row is on screen (and not at all with reduced motion, where they show their first frame)
   const vids = items.filter(it => it.vid).map(it => it.img);
-  if (vids.length && !still) new IntersectionObserver(([e]) => vids.forEach(v => e.isIntersecting ? v.play().catch(() => {}) : v.pause())).observe(section);
-  const ready = () => { measure(); place(); strip.classList.add('is-ready'); };
-  Promise.race([shapes, new Promise(r => setTimeout(r, 4000))]).then(ready);   // a slow picture never holds the row back for long
-  shapes.then(ready);
+  if (vids.length && !still) new IntersectionObserver(([e]) => { rowOn = e.isIntersecting; vids.forEach(v => !v.src ? 0 : rowOn ? v.play().catch(() => {}) : v.pause()); }).observe(section);
 
   // drag, with the last move's speed carried on as a glide
   let down = false, lastX = 0, speed = 0, moved = 0;
