@@ -351,15 +351,13 @@ html { overflow-x: clip; }
 }
 
 /* ===== cursor ===== */
-/* the normal arrow stays; a small red dot springs after it, drawing a fading tail on the canvas.
-   Over [data-cursor] the dot and tail fade out and a round label grows in its place. */
+/* the normal arrow stays; a small blue ball with a soft glow eases after it (after ribant.org/labs).
+   Over [data-cursor] the ball fades out and a round label grows in its place. */
 .cursor { position: fixed; inset: 0; pointer-events: none; z-index: 1000; opacity: 0; transition: opacity .25s; }
 .cursor.on { opacity: 1; }
-.c-trail { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .3s; }
 .c-dot, .c-pos { position: absolute; left: 0; top: 0; will-change: transform; }
-.c-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(227, 53, 41, .55); transition: opacity .3s; }
-.c-dot::before { content: ""; position: absolute; left: -8px; top: -8px; width: 24px; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M7 21.5C3.4 18.6 1.6 12.4 4.4 7.6 7.6 2.2 15.8 1.4 19.8 5.6c3.6 3.8 2.6 10.6-1.8 13.8-4 2.9-9.6 2.4-12.6-1.4-1.4-1.8-2.2-3.9-2.3-6' stroke='%23b0a9a2' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
-.cursor.labelled .c-dot, .cursor.labelled .c-trail { opacity: 0; }
+.c-dot { width: 10px; height: 10px; border-radius: 50%; background: #0057ff; box-shadow: 0 0 6px 1px rgba(0, 87, 255, .55), 0 0 18px 4px rgba(0, 87, 255, .25); transition: opacity .3s, scale .3s; }
+.cursor.labelled .c-dot { opacity: 0; scale: .4; }
 .c-label { display: flex; align-items: center; justify-content: center; width: 90px; height: 90px; margin: -45px 0 0 -45px; padding: 8px; border-radius: 50%; color: var(--ink); font: 400 14px/1.1 var(--sans); text-align: center; transform: scale(0); transition: transform .3s ease;
   /* glass: a clear tinted disc that blurs what's behind it, with a soft shadow under it and no rim */
   background: linear-gradient(150deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .12) 55%, rgba(255, 255, 255, .28));
@@ -440,7 +438,7 @@ html { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .btn, .btn::before, .dock-tip, .tile img, .tile-chip, .menu *, .menu-box { transition: none !important; }
   .status i, .strip-track { animation: none !important; }
-  .c-label, .c-dot, .c-trail { transition: none !important; }
+  .c-label, .c-dot { transition: none !important; }
 }
 </style>
 </head>
@@ -585,7 +583,6 @@ html { overflow-x: clip; }
 <div class="cat" aria-hidden="true"></div>
 
 <div class="cursor" aria-hidden="true">
-  <canvas class="c-trail"></canvas>
   <span class="c-dot"></span>
   <span class="c-pos"><span class="c-label"></span></span>
 </div>
@@ -1476,82 +1473,40 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
     .fromTo(head, { x: 0 }, { x: () => -innerWidth * 0.03, ease: 'none' }, 0);
 })();
 
-// Cursor: the normal arrow stays, and a small red dot springs after it with a fading tail.
+// Cursor: the normal arrow stays, and a small blue ball eases after it (after ribant.org/labs).
 // Over anything with data-cursor, a round label with that word grows under the pointer instead.
 (function () {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return; // touch keeps its normal behaviour
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const root = document.querySelector('.cursor');
-  const canvas = root.querySelector('.c-trail');
-  const ctx = canvas.getContext('2d');
   const dot = root.querySelector('.c-dot');
   const pos = root.querySelector('.c-pos');
   const label = root.querySelector('.c-label');
-  const TAIL = 30;     // points kept in the tail
-  const WIDTH = 6;     // tail width at the dot, tapering to nothing
-
-  let dpr = 1;
-  const fit = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = innerWidth * dpr;
-    canvas.height = innerHeight * dpr;
-  };
-  fit();
-  addEventListener('resize', fit);
+  const LAG = 0.14;   // share of the gap the ball closes each frame: lower trails further behind
 
   const mouse = { x: 0, y: 0 };
-  const p = { x: 0, y: 0 }, v = { x: 0, y: 0 };  // the dot: a spring, so it overshoots a little and settles
-  const l = { x: 0, y: 0 };                       // the label: a plain ease
-  const pts = [];
+  const p = { x: 0, y: 0 };   // the ball
+  const l = { x: 0, y: 0 };   // the label: a quicker ease
   let raf = 0, shown = false, current = null;
 
-  const draw = () => {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    ctx.lineCap = 'round';
-    for (let i = 0; i < pts.length - 1; i++) {
-      ctx.strokeStyle = `rgba(227, 53, 41, ${(i + 1) / pts.length})`;
-      ctx.lineWidth = WIDTH * (i / pts.length);
-      ctx.beginPath();
-      ctx.moveTo(pts[i].x, pts[i].y);
-      ctx.lineTo(pts[i + 1].x, pts[i + 1].y);
-      ctx.stroke();
-    }
-  };
-
   const frame = () => {
-    if (reduce) {
-      p.x = l.x = mouse.x; p.y = l.y = mouse.y; v.x = v.y = 0;
-    } else {
-      v.x = 0.7 * v.x + (mouse.x - p.x) * 0.1;
-      v.y = 0.7 * v.y + (mouse.y - p.y) * 0.1;
-      p.x += v.x; p.y += v.y;
-      l.x += (mouse.x - l.x) * 0.2;
-      l.y += (mouse.y - l.y) * 0.2;
+    if (reduce) { p.x = l.x = mouse.x; p.y = l.y = mouse.y; }
+    else {
+      p.x += (mouse.x - p.x) * LAG; p.y += (mouse.y - p.y) * LAG;
+      l.x += (mouse.x - l.x) * 0.2; l.y += (mouse.y - l.y) * 0.2;
     }
-    dot.style.transform = `translate(${p.x - 4}px, ${p.y - 4}px)`;
+    dot.style.transform = `translate(${p.x - 5}px, ${p.y - 5}px)`;
     pos.style.transform = `translate(${l.x}px, ${l.y}px)`;
-
-    const settled = Math.abs(v.x) + Math.abs(v.y) < 0.02
-      && Math.abs(mouse.x - p.x) + Math.abs(mouse.y - p.y) < 0.2
-      && Math.abs(mouse.x - l.x) + Math.abs(mouse.y - l.y) < 0.2;
-    if (reduce) pts.length = 0;
-    else if (settled) pts.shift();          // at rest the tail drains into the dot
-    else { pts.push({ x: p.x, y: p.y }); if (pts.length > TAIL) pts.shift(); }
-    draw();
-
-    raf = settled && pts.length < 2 ? 0 : requestAnimationFrame(frame); // sleep once everything is still
+    const settled = Math.abs(mouse.x - p.x) + Math.abs(mouse.y - p.y) < 0.1
+      && Math.abs(mouse.x - l.x) + Math.abs(mouse.y - l.y) < 0.1;
+    raf = settled ? 0 : requestAnimationFrame(frame);   // sleep once everything is still
   };
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
   addEventListener('pointermove', e => {
     mouse.x = e.clientX; mouse.y = e.clientY;
-    if (!shown) {
-      p.x = l.x = mouse.x; p.y = l.y = mouse.y; v.x = v.y = 0; pts.length = 0;
-      root.classList.add('on');
-      shown = true;
-    }
+    if (!shown) { p.x = l.x = mouse.x; p.y = l.y = mouse.y; root.classList.add('on'); shown = true; }
     wake();
   }, { passive: true });
 
