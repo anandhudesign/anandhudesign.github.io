@@ -256,7 +256,9 @@ body { background: var(--paper); color: var(--ink); font-family: var(--sans); -w
 .wr-strip { opacity: 0; transition: opacity .6s ease; }
 .wr-strip.is-ready { opacity: 1; }
 .wr-item { position: absolute; left: 0; top: calc(50% + var(--wr-shift)); width: 300px; margin: 0; perspective: 900px; will-change: transform; }
-.wr-item img { display: block; width: 100%; height: auto; background: #eeeeee; pointer-events: none; transform-origin: 50% 50%; }
+.wr-item img { display: block; width: 100%; height: auto; background: #eeeeee; pointer-events: none; transform-origin: 50% 50%; transform: rotateY(var(--tilt, 0deg)); }
+/* the liquid layer: a canvas laid exactly over the image under the pointer, drawn from the same picture */
+.wr-item canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none; transform-origin: 50% 50%; transform: rotateY(var(--tilt, 0deg)); }
 .wr-num { position: absolute; bottom: 100%; left: 0; margin-bottom: 12px; overflow: hidden; font: 500 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .04em; color: #050505; }
 .wr-num span { display: block; transform: translateY(105%); transition: transform .7s cubic-bezier(.16, 1, .3, 1); }
 @media (hover: hover) { .wr-item:hover .wr-num span { transform: none; } }
@@ -1218,7 +1220,7 @@ document.querySelectorAll('.exp-heading, .wr-title').forEach(head => {
 // heading, centred on a line, all the same height at their own widths, as in the skaar design. The row loops forever. Drag it (mouse or
 // finger) and it glides on and eases to a stop; scrolling the page past it also slides it along. While it moves,
 // each image turns slightly in 3D against the motion and settles flat when it stops. Hovering an image shows its
-// number above it. Reduced motion: the row still drags, without the glide or the turn.
+// number above it, and the picture turns liquid under the pointer. Reduced motion: the row still drags, without the glide or the turn.
 (function () {
   const section = document.querySelector('.work-reveal');
   if (!section) return;
@@ -1255,7 +1257,7 @@ document.querySelectorAll('.exp-heading, .wr-title').forEach(head => {
     items.forEach((it, i) => {
       const px = gsap.utils.wrap(left, left + total, offs[i] + x);
       it.el.style.transform = 'translate3d(' + px.toFixed(2) + 'px, -50%, 0)';
-      it.img.style.transform = 'rotateY(' + tilt.toFixed(3) + 'deg)';
+      it.el.style.setProperty('--tilt', tilt.toFixed(3) + 'deg');
     });
   };
   if (!window.gsap) return;
@@ -1289,6 +1291,81 @@ document.querySelectorAll('.exp-heading, .wr-title').forEach(head => {
   let lastY = scrollY, seen = false;
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(section);
   addEventListener('scroll', () => { const dy = scrollY - lastY; lastY = scrollY; if (seen && !still) target -= dy * 0.6; }, { passive: true });
+
+
+  // Liquid: the picture under the pointer turns to liquid. One WebGL canvas moves onto that image and draws it again,
+  // its pixels pulled along with the pointer's motion and rippling in rings around it; the pull fades out behind
+  // the pointer like a wake, and once it has settled the canvas is taken off and the plain image shows again.
+  (function () {
+    if (still) return;
+    const cv = document.createElement('canvas');
+    const gl = cv.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    if (!gl) return;
+    const N = 12;   // points kept in the wake
+    const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+    const fs = 'precision mediump float;uniform sampler2D t;uniform vec2 sz;uniform float tm,r;uniform vec4 P[' + N + '];uniform float S[' + N + '];varying vec2 v;' +
+      'void main(){vec2 px=v*sz,o=vec2(0.);' +
+      'for(int i=0;i<' + N + ';i++){vec2 d=px-P[i].xy;float l=length(d),g=exp(-l*l/(r*r))*S[i];' +
+      'o-=P[i].zw*g*1.6;' +                                                     // pulled along with the motion
+      'o+=d/(l+1.)*sin(l*.09-tm*5.)*g*r*.05;}' +                                // and rippling in rings
+      'vec2 u=v+o/sz,c=o/sz*.12;' +                                             // a touch of colour split where it moves
+      'gl_FragColor=vec4(texture2D(t,u+c).r,texture2D(t,u).g,texture2D(t,u-c).b,1.);}';
+    const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = n => gl.getUniformLocation(prog, n);
+    const uSz = U('sz'), uTm = U('tm'), uR = U('r'), uP = U('P'), uS = U('S');
+    const tex = new Map();   // one texture per picture, made the first time it is hovered
+    const texFor = img => {
+      let t = tex.get(img); if (t) return t;
+      t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      tex.set(img, t); return t;
+    };
+    const P = new Float32Array(N * 4), S = new Float32Array(N);
+    let cur = null, head = 0, over = false, cx = 0, cy = 0, lx = 0, ly = 0, t0 = performance.now();
+    const attach = it => {
+      if (cur === it) return;
+      if (!it.img.complete || !it.img.naturalWidth) return;
+      cur = it; S.fill(0); lx = ly = NaN;
+      const dpr = Math.min(devicePixelRatio || 1, 2), w = it.el.offsetWidth, h = it.el.offsetHeight;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.bindTexture(gl.TEXTURE_2D, texFor(it.img));
+      it.el.appendChild(cv);
+    };
+    const detach = () => { if (cur) { cv.remove(); cur = null; } };
+    const hit = () => items.find(it => { const b = it.el.getBoundingClientRect(); return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom; });
+    strip.addEventListener('pointermove', e => { cx = e.clientX; cy = e.clientY; over = true; });
+    strip.addEventListener('pointerdown', e => { cx = e.clientX; cy = e.clientY; over = true; });
+    strip.addEventListener('pointerleave', () => { over = false; });
+    addEventListener('resize', detach);
+    const frame = () => {
+      const it = over ? hit() : null;
+      if (it && it !== cur) attach(it);
+      if (!cur) return;
+      const b = cur.el.getBoundingClientRect(), w = cur.el.offsetWidth, h = cur.el.offsetHeight;
+      for (let i = 0; i < N; i++) S[i] *= 0.9;              // the wake fades
+      if (it === cur) {
+        const x = cx - b.left, y = cy - b.top;               // the pointer on the picture (the row may move under it)
+        const vx = isNaN(lx) ? 0 : gsap.utils.clamp(-40, 40, x - lx), vy = isNaN(ly) ? 0 : gsap.utils.clamp(-40, 40, y - ly);
+        lx = x; ly = y; head = (head + 1) % N;
+        P[head * 4] = x; P[head * 4 + 1] = y; P[head * 4 + 2] = vx; P[head * 4 + 3] = vy; S[head] = 1;
+      } else lx = ly = NaN;
+      if (Math.max(...S) < 0.01) { detach(); return; }       // settled: back to the plain image
+      gl.uniform2f(uSz, w, h); gl.uniform1f(uTm, (performance.now() - t0) / 1000); gl.uniform1f(uR, h * 0.26);
+      gl.uniform4fv(uP, P); gl.uniform1fv(uS, S);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    gsap.ticker.add(frame);
+  })();
 
   // only animate while it's on screen
   const tick = () => { if (seen || Math.abs(target - x) > 0.5) place(); };
