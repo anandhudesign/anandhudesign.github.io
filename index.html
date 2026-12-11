@@ -414,8 +414,8 @@ html { overflow-x: clip; }
 .footer .btn { min-height: 46px; text-decoration: none; color: #000000; background: #ffffff; transition: color .3s; }
 .footer .btn:focus-visible, .footer .btn:active { color: #ffffff; outline-color: #ffffff; }
 @media (hover: hover) { .footer .btn:hover { color: #ffffff; } }
-.f-run { position: relative; height: 78px; margin-top: 60px; cursor: pointer; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.f-run canvas { display: block; width: 100%; height: 78px; }
+.f-run { position: relative; height: 120px; margin-top: 60px; cursor: pointer; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.f-run canvas { display: block; width: 100%; height: 120px; }
 .f-foot { display: flex; flex-direction: column; align-items: center; gap: clamp(28px, 3vw, 44px); margin-top: clamp(120px, 28vw, 428px); padding-bottom: clamp(56px, 5.5vw, 84px); }
 /* Boldonse capitals stand about 1.2em tall: the row is cut to just their height so the waiting words stay hidden */
 .f-hello { height: 1.25em; margin: 0; overflow: hidden; font: 400 min(190px, calc((100vw - 40px) / 6.3))/1.921 "Boldonse", var(--sans); text-transform: uppercase; color: #ffffff; white-space: nowrap; }
@@ -424,7 +424,7 @@ html { overflow-x: clip; }
 .f-word + .f-word { visibility: hidden; }
 .f-social { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .f-social a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 2px; color: #ffffff; transition: color .3s, transform .3s; }
-.f-social svg { display: block; width: 32px; height: 32px; }
+.f-social svg { display: block; width: 28px; height: 28px; }
 .f-social a:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 .f-social a:focus-visible, .f-social a:active { color: #0057ff; }
 @media (hover: hover) { .f-social a:hover { color: #0057ff; transform: translateY(-3px); } }
@@ -576,8 +576,8 @@ html { overflow-x: clip; }
   <div class="f-foot">
     <p class="f-hello" aria-label="Hello"><span class="f-hello-track" aria-hidden="true"><span class="f-word">Hello</span><span class="f-word">Namaste</span><span class="f-word">Vanakkam</span><span class="f-word">Hola</span><span class="f-word">Bonjour</span><span class="f-word">Ciao</span><span class="f-word">Hej</span><span class="f-word">Hello</span></span></p>
     <ul class="f-social">
-      <li><a href="https://www.linkedin.com/in/anandhu-satheesh-0430b9236" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="3" fill="currentColor"/><g fill="#000"><circle cx="7" cy="6.9" r="1.65"/><rect x="5.6" y="9.4" width="2.8" height="9"/><path d="M10.5 9.4h2.7v1.25c.5-.85 1.5-1.5 3-1.5 2.4 0 3.4 1.5 3.4 4.1v5.15h-2.8v-4.5c0-1.15-.35-1.95-1.45-1.95-1.15 0-1.95.8-1.95 2.05v4.4h-2.9z"/></g></svg></a></li>
-      <li><a href="https://www.behance.net/anandhusatheesh" target="_blank" rel="noopener" aria-label="Behance"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="3" fill="currentColor"/><g fill="#000" fill-rule="evenodd"><path d="M3.6 7.4h4.6c1.85 0 2.95.9 2.95 2.35 0 .9-.45 1.55-1.2 1.9 1 .3 1.6 1.1 1.6 2.15 0 1.7-1.3 2.7-3.3 2.7H3.6zm2.3 1.75v1.9h1.9c.6 0 .98-.37.98-.95s-.38-.95-.98-.95zm0 3.5v2.1h2.05c.7 0 1.12-.4 1.12-1.05s-.42-1.05-1.12-1.05z"/><path d="M16.9 10.2c-1.95 0-3.2 1.4-3.2 3.25 0 1.9 1.2 3.2 3.25 3.2 1.45 0 2.45-.7 2.85-1.85h-1.75c-.2.4-.6.65-1.1.65-.8 0-1.35-.5-1.45-1.35h4.4c.2-2.3-1-3.9-3-3.9zm-1.35 2.55c.1-.7.6-1.15 1.35-1.15.7 0 1.15.45 1.25 1.15z"/><rect x="14.7" y="7.8" width="4.4" height="1.2"/></g></svg></a></li>
+      <li><a href="https://www.linkedin.com/in/anandhu-satheesh-0430b9236" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="-2 -2 24 24" aria-hidden="true"><path fill="currentColor" d="M19.959 11.719v7.379h-4.278v-6.885c0-1.73-.619-2.91-2.167-2.91c-1.182 0-1.886.796-2.195 1.565c-.113.275-.142.658-.142 1.043v7.187h-4.28s.058-11.66 0-12.869h4.28v1.824l-.028.042h.028v-.042c.568-.875 1.583-2.126 3.856-2.126c2.815 0 4.926 1.84 4.926 5.792zM2.421.026C.958.026 0 .986 0 2.249c0 1.235.93 2.224 2.365 2.224h.028c1.493 0 2.42-.989 2.42-2.224C4.787.986 3.887.026 2.422.026zM.254 19.098h4.278V6.229H.254v12.869z"/></svg></a></li>
+      <li><a href="https://www.behance.net/anandhusatheesh" target="_blank" rel="noopener" aria-label="Behance"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M117.82 121.39A42 42 0 0 0 86 52H32a12 12 0 0 0-12 12v128a12 12 0 0 0 12 12h58a46 46 0 0 0 27.82-82.61ZM44 76h42a18 18 0 0 1 0 36H44Zm46 104H44v-44h46a22 22 0 0 1 0 44Zm66-104a12 12 0 0 1 12-12h64a12 12 0 0 1 0 24h-64a12 12 0 0 1-12-12Zm44 24a52 52 0 0 0 0 104a51.45 51.45 0 0 0 22.7-5.21a12 12 0 1 0-10.49-21.58A27.73 27.73 0 0 1 200 180a28.05 28.05 0 0 1-25.3-16H240a12 12 0 0 0 12-12a52.06 52.06 0 0 0-52-52Zm-25.3 40a28 28 0 0 1 50.6 0Z"/></svg></a></li>
     </ul>
   </div>
 </footer>
@@ -696,7 +696,8 @@ html { overflow-x: clip; }
   const bg = catEl ? getComputedStyle(catEl).backgroundImage : '';
   if (bg.startsWith('url(')) sheet.src = bg.slice(4, -1).replace(/^"|"$/g, '');
   const SPR = { run: [[3, 0], [3, 1]], sit: [3, 3], oops: [7, 3] }; // oneko sheet cells
-  const H = 78, FOOT = 26, CELL = 6, G = 2100, V0 = 430;
+  // BASE is the top of the white ground line the cat runs on
+  const H = 120, LINE = 2, BASE = H - LINE, FOOT = 26, CELL = 6, G = 2100, V0 = 430;
   const INK = '#ffffff';
   let W = 0, catX = 80, cx = 80, mode = reduce ? 'demo' : 'empty', y = 0, vy = 0, t = 0, speed = 300, score = 0, overFor = 0, gap = 0;
   let hi = +(localStorage.getItem('skaar-runner-hi') || 0);
@@ -722,15 +723,17 @@ html { overflow-x: clip; }
 
   const draw = () => {
     ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = INK;
+    ctx.fillRect(0, BASE, W, LINE);   // the platform
     for (const b of blocks) {
       ctx.fillStyle = b.color;
       b.pat.forEach((on, i) => {
-        if (on) ctx.fillRect(Math.round(b.x) + (i % 3) * CELL, H - 3 * CELL + Math.floor(i / 3) * CELL, CELL, CELL);
+        if (on) ctx.fillRect(Math.round(b.x) + (i % 3) * CELL, BASE - 3 * CELL + Math.floor(i / 3) * CELL, CELL, CELL);
       });
     }
     if (sheet.complete && sheet.naturalWidth) {
       const c = reduce ? SPR.sit : mode === 'over' ? SPR.oops : y > 0 ? SPR.run[0] : SPR.run[Math.floor(t * 9) % 2];
-      if (mode !== 'empty') ctx.drawImage(sheet, c[0] * 32, c[1] * 32, 32, 32, Math.round(cx), Math.round(H - FOOT - y), 32, 32);
+      if (mode !== 'empty') ctx.drawImage(sheet, c[0] * 32, c[1] * 32, 32, 32, Math.round(cx), Math.round(BASE - FOOT - y), 32, 32);
     }
     ctx.font = '12px "Space Mono", ui-monospace, monospace';
     ctx.textBaseline = 'top';
@@ -784,7 +787,7 @@ html { overflow-x: clip; }
   // where the cat is on screen, centre point
   const catOnScreen = () => {
     const r = box.getBoundingClientRect();
-    return { x: r.left + cx + 16, y: r.top + H - FOOT - y + 16 };
+    return { x: r.left + cx + 16, y: r.top + BASE - FOOT - y + 16 };
   };
   let needLeave = false, awayFor = 0, px = -1e4, py = -1e4;
   const take = fromX => {
@@ -891,7 +894,7 @@ html { overflow-x: clip; }
   let parked = false;
   const run = document.querySelector('.f-run');
   const floor = () => {
-    const b = run ? run.getBoundingClientRect().bottom - 16 : Infinity; // cat centre standing on the line
+    const b = run ? run.getBoundingClientRect().bottom - 2 - 16 : Infinity; // cat centre standing on the line
     return Math.max(16, Math.min(innerHeight - 16, b));
   };
   window.neko = {
