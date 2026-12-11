@@ -302,7 +302,7 @@ html { overflow-x: clip; }
 .wr-strip { opacity: 0; transition: opacity .6s ease; }
 .wr-strip.is-ready { opacity: 1; }
 .wr-item { position: absolute; left: 0; top: calc(50% + var(--wr-shift)); width: 300px; margin: 0; perspective: 900px; will-change: transform; }
-.wr-item img { display: block; width: 100%; height: auto; background: #eeeeee; pointer-events: none; transform-origin: 50% 50%; transform: rotateY(var(--tilt, 0deg)); }
+.wr-item img, .wr-item video { display: block; width: 100%; height: auto; background: #eeeeee; pointer-events: none; transform-origin: 50% 50%; transform: rotateY(var(--tilt, 0deg)); }
 /* the liquid layer: a canvas laid exactly over the image under the pointer, drawn from the same picture */
 .wr-item canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none; transform-origin: 50% 50%; transform: rotateY(var(--tilt, 0deg)); }
 .wr-num { position: absolute; bottom: 100%; left: 0; margin-bottom: 12px; overflow: hidden; font: 500 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .04em; color: #050505; }
@@ -977,8 +977,11 @@ html { overflow-x: clip; }
 
 // An organized creative chaos: the images in the row under that heading, in this order.
 // To change the pictures, edit this list (names match the "Image library" frame in Figma)
-// or replace images/imgN.jpg with a new file of the same name.
+// or replace images/imgN.jpg with a new file of the same name. A bare name means images/<name>.jpg; a name with an
+// extension is used as it is under images/ (originals, copied in untouched), and an .mp4 plays as a silent loop.
 const TRAIL_IMAGES = [
+  'trail/tunics-brighten.jpg', 'trail/3d-sponge.mp4', 'trail/beat-burst-cup.webp', 'trail/digitathya-sign.jpg',
+  'trail/beat-burst-billboard.jpg', 'trail/digitathya-posters.jpg',
   'img1', 'img23', 'img3', 'img4', 'img5', 'img6', 'img7', 'img8', 'img9', 'img22', 'img11', 'img12',
   'img13', 'img14', 'img15', 'img16', 'img18', 'img19', 'img20', 'img24', 'img25', 'img26', 'img27', 'img28',
 ];
@@ -1261,9 +1264,12 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   const items = TRAIL_IMAGES.map((name, i) => {
     const fig = document.createElement('figure');
     fig.className = 'wr-item';
-    fig.innerHTML = '<div class="wr-num"><span>' + String(i + 1).padStart(2, '0') + '</span></div><img src="images/' + name + '.jpg" alt="" decoding="async" draggable="false">';
+    const src = 'images/' + name + (name.includes('.') ? '' : '.jpg'), vid = /\.mp4$/.test(name);
+    fig.innerHTML = '<div class="wr-num"><span>' + String(i + 1).padStart(2, '0') + '</span></div>' + (vid
+      ? '<video src="' + src + '" muted loop playsinline preload="metadata" draggable="false"></video>'
+      : '<img src="' + src + '" alt="" decoding="async" draggable="false">');
     strip.appendChild(fig);
-    return { el: fig, img: fig.querySelector('img') };
+    return { el: fig, img: fig.querySelector('img, video'), vid };
   });
   section.appendChild(strip);
 
@@ -1295,9 +1301,16 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   measure(); place();
   addEventListener('resize', () => { measure(); place(); });
   // lay the row out once every picture's shape is known, then fade it in
-  const shapes = Promise.all(items.map(it => new Promise(res => { if (it.img.complete) res(); else { it.img.onload = res; it.img.onerror = res; } }).then(() => {
-    it.ratio = it.img.naturalWidth ? it.img.naturalHeight / it.img.naturalWidth : 1;
+  const shapes = Promise.all(items.map(it => new Promise(res => {
+    if (it.vid) { if (it.img.readyState >= 1) res(); else { it.img.onloadedmetadata = res; it.img.onerror = res; } }
+    else if (it.img.complete) res(); else { it.img.onload = res; it.img.onerror = res; }
+  }).then(() => {
+    const w = it.vid ? it.img.videoWidth : it.img.naturalWidth, h = it.vid ? it.img.videoHeight : it.img.naturalHeight;
+    it.ratio = w ? h / w : 1;
   })));
+  // videos play only while the row is on screen (and not at all with reduced motion, where they show their first frame)
+  const vids = items.filter(it => it.vid).map(it => it.img);
+  if (vids.length && !still) new IntersectionObserver(([e]) => vids.forEach(v => e.isIntersecting ? v.play().catch(() => {}) : v.pause())).observe(section);
   const ready = () => { measure(); place(); strip.classList.add('is-ready'); };
   Promise.race([shapes, new Promise(r => setTimeout(r, 4000))]).then(ready);   // a slow picture never holds the row back for long
   shapes.then(ready);
@@ -1363,7 +1376,7 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
     const P = new Float32Array(N * 4), S = new Float32Array(N);
     let cur = null, head = 0, over = false, cx = 0, cy = 0, lx = 0, ly = 0, t0 = performance.now();
     const attach = it => {
-      if (cur === it) return;
+      if (cur === it || it.vid) return;   // videos stay as they are: no liquid
       if (!it.img.complete || !it.img.naturalWidth) return;
       cur = it; S.fill(0); lx = ly = NaN;
       const dpr = Math.min(devicePixelRatio || 1, 2), w = it.el.offsetWidth, h = it.el.offsetHeight;
