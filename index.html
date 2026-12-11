@@ -318,8 +318,8 @@ html { overflow-x: clip; }
 }
 
 /* ===== case studies: dark band, a giant outlined title and a row of square cards that slide left while the section is held ===== */
-.cases { --gap: clamp(24px, 4.5vh, 48px); --s: min(826px, calc(100svh - 15vw - 2 * var(--gap) - 48px), 82vw); position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--gap); height: 100svh; min-height: 520px; padding: 24px 0; overflow: hidden; background: #000000; color: #ffffff; }
-.cases-head { margin: 0 0 0 -7.9vw; width: 107vw; line-height: 0; will-change: transform; }
+.cases { --gap: clamp(24px, 4.5vh, 48px); --s: min(826px, calc(100svh - 13vw - 2 * var(--gap) - 48px), 82vw); position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--gap); height: 100svh; min-height: 520px; padding: 24px 0; overflow: hidden; background: #000000; color: #ffffff; }
+.cases-head { margin: 0 0 0 4vw; width: 92vw; line-height: 0; will-change: transform; }
 .cases-head svg { display: block; width: 100%; height: auto; fill: currentColor; }
 .cases-row { display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; will-change: transform; }
 .cs-card { position: relative; flex: 0 0 var(--s); height: var(--s); overflow: hidden; border: 2px solid #000000; background: #141414; }
@@ -1502,7 +1502,7 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   }
 })();
 
-// Case studies: the section holds while the card row slides left to its last card, the title drifting after it more slowly
+// Case studies: the section holds while the card row slides left to its last card, the title drifting a touch after it, always whole on screen
 (() => {
   const sec = document.querySelector('.cases');
   if (!sec || !window.gsap || !window.ScrollTrigger) return;
@@ -1513,7 +1513,7 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   measure();
   gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + Math.max(innerHeight * 0.6, shift * 1.15), pin: true, scrub: 0.8, invalidateOnRefresh: true, onRefreshInit: measure } })
     .fromTo(row, { x: 0 }, { x: () => -shift, ease: 'none' }, 0)
-    .fromTo(head, { x: 0 }, { x: () => -innerWidth * 0.3, ease: 'none' }, 0);
+    .fromTo(head, { x: 0 }, { x: () => -innerWidth * 0.03, ease: 'none' }, 0);
 })();
 
 // Cursor: the normal arrow stays, and a small red dot springs after it with a fading tail.
