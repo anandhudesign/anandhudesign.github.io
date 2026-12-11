@@ -312,7 +312,7 @@ html { overflow-x: clip; }
   .work-reveal { height: auto; padding-top: 44px; }
   .wr-strip { --wr-h: 200px; --wr-gap: 20px; --wr-shift: 12px; flex: none; height: 264px; }
   .wr-title { width: 92%; }
-  .stack { padding: 72px 0 120px; }
+  .stack { min-height: 100svh; justify-content: center; padding: 72px 0 120px; }   /* centred while it is held, as on tablets */
   .stack-head { width: 92%; }
   .tl-panel { --tl-pad: 10px; margin-top: 72px; padding-top: 10px; border-radius: 18px; font-size: 10px; }
   .tl-bar { gap: 8px; height: 28px; }
@@ -324,8 +324,9 @@ html { overflow-x: clip; }
 }
 
 /* ===== case studies: dark band, a giant outlined title and a row of square cards that slide left while the section is held ===== */
-.cases { --gap: clamp(24px, 4.5vh, 48px); --s: min(826px, calc(100svh - 13vw - 2 * var(--gap) - 48px), 82vw); position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--gap); height: 100svh; min-height: 520px; padding: 24px 0; overflow: hidden; background: #000000; color: #ffffff; }
-.cases-head { margin: 0 0 0 4vw; width: 92vw; line-height: 0; will-change: transform; }
+/* the top padding clears the fixed menu pill (12px from the top, 60px tall), so the title never sits under it */
+.cases { --gap: clamp(24px, 4.5vh, 48px); --pad-t: 88px; --pad-b: 24px; --s: min(826px, calc(100svh - 13vw - 2 * var(--gap) - var(--pad-t) - var(--pad-b)), 82vw); position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--gap); height: 100svh; min-height: 520px; padding: var(--pad-t) 0 var(--pad-b); overflow: hidden; background: #000000; color: #ffffff; }
+.cases-head { margin: 0 4%; width: 92%; line-height: 0; will-change: transform; }   /* % not vw, so a desktop scrollbar doesn't push it off-centre */
 .cases-head svg { display: block; width: 100%; height: auto; fill: currentColor; }
 .cases-row { display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; will-change: transform; }
 .cs-card { position: relative; flex: 0 0 var(--s); height: var(--s); overflow: hidden; border: 2px solid #000000; background: #141414; }
@@ -348,7 +349,7 @@ html { overflow-x: clip; }
 .cases.is-still .cases-row { overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 16px; }
 .cases.is-still .cs-card { scroll-snap-align: start; }
 @media (max-width: 760px) {
-  .cases { --gap: 28px; }
+  .cases { --gap: 28px; --pad-t: 24px; --pad-b: 88px; }   /* on phones the menu pill sits at the bottom instead */
   .cases-row { gap: 10px; }
   .cs-tag, .cs-name, .cs-lede { left: 16px; right: 16px; }
   .cs-tag { top: 16px; font-size: 12px; }
@@ -370,6 +371,23 @@ html { overflow-x: clip; }
   -webkit-backdrop-filter: blur(10px) saturate(1.8); backdrop-filter: blur(10px) saturate(1.8);
   box-shadow: inset 0 -10px 18px rgba(255, 255, 255, .14), 0 0 0 .5px rgba(0, 0, 0, .08), 0 10px 28px rgba(0, 0, 0, .14); }
 .cursor.labelled .c-label { transform: scale(1); }
+
+/* tablets and small laptops (761–1100px): the desktop sizes, eased down so nothing is squeezed or runs off the edge */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .hero { --k: calc(min(1249px, 78vw) / 1249); }   /* keeps the right-hand head inside the 40px margin */
+  .about-copy { padding: 40px 32px 32px 40px; max-width: none; }
+  .about-copy p { font-size: 15px; line-height: 23px; }
+  .exp-item { grid-template-columns: minmax(0, 250px) minmax(0, 1fr) auto; column-gap: 28px; padding-block: 30px; }
+  .exp-meta { font-size: 13px; line-height: 1.6; letter-spacing: .05em; white-space: normal; }
+  .exp-title { font-size: 32px; line-height: 1.15; }
+  .exp-key { width: 96px; right: 24px; }
+  .wr-strip { --wr-h: 300px; --wr-gap: 32px; --wr-shift: 32px; height: 380px; }
+  .wr-title { width: min(913px, 80%); }
+  .stack-head { width: min(840px, 80%); }
+  /* the section is held on screen while the icons fly: centre it so the hold has no empty band below */
+  .stack { min-height: 100svh; justify-content: center; padding: 72px 0 96px; }
+  .tl-panel { margin-top: 120px; }
+}
 
 /* phones */
 @media (max-width: 760px) {
