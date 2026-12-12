@@ -393,6 +393,13 @@ html { overflow-x: clip; }
   .tl-panel { margin-top: 120px; }
 }
 
+/* loader: a thick blue scribble covers the screen, then rubs itself out to reveal the header */
+.loader { display: none; }
+.is-loading .loader { display: block; position: fixed; inset: 0; z-index: 3000; background: #ffffff; pointer-events: all; }
+.is-loading body { overflow: hidden; }
+.loader svg { display: block; width: 100%; height: 100%; }
+.loader path { fill: none; stroke: #0057ff; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
 /* phones */
 @media (max-width: 760px) {
   .hero {
@@ -469,8 +476,17 @@ html { overflow-x: clip; }
   .c-label, .c-dot { transition: none !important; }
 }
 </style>
+<script>
+  // the blue scribble loader runs only with motion allowed; it gives up after 8s whatever happens
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('is-loading');
+    window.LOADER_REVEAL = 1.35;   // seconds until the header starts to show, so its own intro can wait for it
+    setTimeout(() => document.documentElement.classList.remove('is-loading'), 8000);
+  }
+</script>
 </head>
 <body style="margin:0">
+<div class="loader" aria-hidden="true"><svg><path pathLength="1"/></svg></div>
 <a class="skip" href="#about">Skip to content</a>
 
 <nav class="menu" aria-label="Site menu">
@@ -1207,6 +1223,32 @@ document.querySelectorAll('.exp-item').forEach(li => {
   items.forEach(it => { it.cur = target(it); paint(it); });
 })();
 
+// Loader: the blue line scribbles back and forth until the screen is blue, then rubs out along the same path,
+// uncovering the header as its intro plays.
+(() => {
+  const root = document.documentElement, el = document.querySelector('.loader');
+  if (!el || !root.classList.contains('is-loading')) { el && el.remove(); return; }
+  const done = () => { root.classList.remove('is-loading'); el.remove(); window.lenis && lenis.start(); };
+  if (!window.gsap) { done(); return; }
+  window.lenis && lenis.stop();
+  // draw the scribble for this screen: fat strokes that go down across it and back, crossing each other, close
+  // enough that together they leave nothing uncovered, turning round just past the edges
+  const W = innerWidth, H = innerHeight, sw = 0.2 * Math.max(W, H), step = sw * 0.45, svg = el.querySelector('svg'), path = el.querySelector('path');
+  const wob = [0.3, -0.25, 0.2, -0.3, 0.25, -0.2, 0.3, -0.15];
+  let y = -sw * 0.5, k = 0, d = 'M ' + -sw + ' ' + y;
+  while (y < H + sw * 0.5) {
+    d += ' Q ' + W / 2 + ' ' + (y + step * (1 + wob[k % 8])) + ' ' + (W + sw) + ' ' + (y + 2 * step);
+    d += ' Q ' + W / 2 + ' ' + (y + step * (1.5 + wob[(k + 3) % 8])) + ' ' + -sw + ' ' + (y + step);
+    y += step; k++;
+  }
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  path.setAttribute('d', d); path.setAttribute('stroke-width', sw);
+  gsap.timeline({ onComplete: done })
+    .to(path, { strokeDashoffset: 0, autoRound: false, duration: 1.2, ease: 'power1.inOut' })
+    .set(el, { background: 'transparent' })
+    .to(path, { strokeDashoffset: -1, autoRound: false, duration: 1, ease: 'power1.inOut' }, window.LOADER_REVEAL || 1.35);
+})();
+
 // Hero headline (skaar design in Figma): OUTSIDE / ORDINARY. with three heads around it. The lines rise in,
 // the heads pop in one after another, then each floats on its own slow, out-of-step loops (bob, sway, tilt)
 // and leans a little toward the pointer. Reduced motion (or no GSAP) leaves everything still.
@@ -1215,14 +1257,15 @@ document.querySelectorAll('.exp-item').forEach(li => {
   if (!stage || !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const lines = stage.querySelectorAll('.hl-line svg');
   const heads = [...stage.querySelectorAll('.head')];
-  gsap.from(lines, { yPercent: 105, duration: 1.1, ease: 'power4.out', stagger: 0.12, delay: 0.15 });
+  const wait = document.documentElement.classList.contains('is-loading') ? (window.LOADER_REVEAL || 0) + 0.2 : 0;   // after the scribble starts to lift
+  gsap.from(lines, { yPercent: 105, duration: 1.1, ease: 'power4.out', stagger: 0.12, delay: wait + 0.15 });
   const amp = () => stage.offsetWidth * 0.01;
   heads.forEach((h, i) => {
     const wrap = document.createElement('div');
     wrap.className = 'head-float';
     wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     h.before(wrap); wrap.appendChild(h);
-    gsap.from(h, { autoAlpha: 0, scale: 0.4, rotation: i % 2 ? 12 : -12, duration: 0.9, ease: 'elastic.out(1, 0.6)', delay: 0.5 + i * 0.14 });
+    gsap.from(h, { autoAlpha: 0, scale: 0.4, rotation: i % 2 ? 12 : -12, duration: 0.9, ease: 'elastic.out(1, 0.6)', delay: wait + 0.5 + i * 0.14 });
     const t = 2.4 + i * 0.45;
     gsap.fromTo(wrap, { y: () => amp() }, { y: () => -amp(), duration: t, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: -i });
     gsap.fromTo(wrap, { rotation: -1.4 }, { rotation: 1.4, duration: t * 1.3, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: -i * 0.7 });
