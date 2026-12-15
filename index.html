@@ -1355,7 +1355,10 @@ document.querySelectorAll('.exp-item').forEach(li => {
 // Muzli sticker peel (see the .peel styles). The crease is the line halfway between the point you took and
 // the pointer, at right angles to the drag: the front is clipped to the side away from your hand, and the
 // flap (the same silhouette in paper colour, via a mask) is clipped to your side and mirrored across the
-// crease. Reduced motion: no drag, a tap or Enter flips it straight to the link underneath.
+// crease. The fold point never jumps: it eases after the pointer, so dragging stays smooth. Mouse: hovering
+// peels it back to about halfway from the top-right, a click takes it off. Touch: a tap lifts it halfway and
+// lets go. Pull it far enough by hand and it comes off and drops away, leaving the upvote link underneath.
+// Reduced motion: no drag, a tap or Enter flips it straight to the link.
 (() => {
   const root = document.querySelector('[data-peel]');
   if (!root) return;
@@ -1364,8 +1367,11 @@ document.querySelectorAll('.exp-item').forEach(li => {
   const shade = root.querySelector('.peel-shade');
   const flap = root.querySelector('.peel-flap');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const HALF = 0.9;    // fold reach for the hover peel, as a share of the sticker: the crease lands near the middle
+  const OFF = 1.25;    // pull further than this and it comes off
   const G = { x: 0, y: 0 }, P = { x: 0, y: 0 };
-  let S = 0, off = false, grab = null, tween = null;
+  let S = 0, off = false, grab = null, over = false, rimNow = null;
 
   // keep the part of a polygon where sign * (X - M)·d <= 0
   const cut = (pts, M, d, sign) => {
@@ -1376,12 +1382,12 @@ document.querySelectorAll('.exp-item').forEach(li => {
       if (fa <= 0) out.push(a);
       if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
     });
-    return out.length > 2 ? 'polygon(' + out.map(q => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')' : 'polygon(0 0, 0 0, 0 0)';
+    return out.length > 2 ? 'polygon(' + out.map(q => q[0].toFixed(2) + 'px ' + q[1].toFixed(2) + 'px').join(',') + ')' : 'polygon(0 0, 0 0, 0 0)';
   };
   const flat = () => { front.style.clipPath = ''; flap.style.clipPath = ''; root.classList.remove('is-lifted'); };
   const draw = () => {
     const vx = P.x - G.x, vy = P.y - G.y, L = Math.hypot(vx, vy);
-    if (L < 0.5) return flat();
+    if (L < 0.6) return flat();
     const d = [-vx / L, -vy / L];                 // crease normal, pointing back toward the point you took
     const M = [(G.x + P.x) / 2, (G.y + P.y) / 2];  // the crease passes here
     const sq = [[0, 0], [S, 0], [S, S], [0, S]];
@@ -1395,6 +1401,9 @@ document.querySelectorAll('.exp-item').forEach(li => {
     const t0 = len / 2 + (M[0] - S / 2) * d[0] + (M[1] - S / 2) * d[1];
     const c = Math.max(6, S * 0.09);
     flap.style.backgroundImage = `linear-gradient(${a}rad, rgba(0,0,0,.3) ${t0}px, rgba(255,255,255,.7) ${t0 + c * 0.6}px, rgba(255,255,255,0) ${t0 + c * 1.8}px, rgba(0,0,0,.08) ${t0 + L * 0.5}px)`;
+    // the higher it lifts, the softer and further its shadow falls
+    const k = Math.min(1, L / S);
+    shade.style.filter = `drop-shadow(${(-d[0] * 2 * k).toFixed(1)}px ${(2 + 4 * k).toFixed(1)}px ${(3 + 7 * k).toFixed(1)}px rgba(0,0,0,${(0.22 + 0.14 * k).toFixed(2)}))`;
     root.classList.add('is-lifted');
   };
   // the point on the sticker's rim in the direction of (x, y) from its centre
@@ -1403,13 +1412,17 @@ document.querySelectorAll('.exp-item').forEach(li => {
     const ux = l > 1 ? dx / l : Math.SQRT1_2, uy = l > 1 ? dy / l : -Math.SQRT1_2;
     return { x: c + ux * c * 0.97, y: c + uy * c * 0.97, ux, uy };
   };
+  const corner = () => { S = root.offsetWidth; return rim(S, 0); };   // top-right
+  const useRim = r => { rimNow = r; G.x = r.x; G.y = r.y; };
+  const kill = () => window.gsap && gsap.killTweensOf(P);
   const to = (x, y, dur, ease, done) => {
-    tween && tween.kill && tween.kill();
+    kill();
     if (!window.gsap) { P.x = x; P.y = y; draw(); done && done(); return; }
-    tween = gsap.to(P, { x, y, duration: dur, ease, onUpdate: draw, onComplete: done });
+    gsap.to(P, { x, y, duration: dur, ease, onUpdate: draw, onComplete: done });
   };
-  const settle = () => to(G.x, G.y, 0.7, 'elastic.out(1, 0.45)', flat);
-  const setG = r => { G.x = P.x = r.x; G.y = P.y = r.y; };
+  const reach = (r, f) => [r.x - r.ux * S * f, r.y - r.uy * S * f];
+  const settle = () => to(G.x, G.y, 0.8, 'elastic.out(1, 0.7)', flat);
+  const half = () => { const [x, y] = reach(rimNow, HALF); to(x, y, 0.7, 'expo.out'); };
 
   const showUnder = () => {
     off = true;
@@ -1418,14 +1431,16 @@ document.querySelectorAll('.exp-item').forEach(li => {
     under.removeAttribute('aria-hidden');
     under.tabIndex = 0;
   };
-  const peelOff = (r, keyboard) => {
+  const peelOff = keyboard => {
     if (off) return;
     if (reduce || !window.gsap) { showUnder(); keyboard && under.focus(); return; }
+    const r = rimNow;
     // carry the fold right across, then let the loose sticker drop away
-    to(r.x - r.ux * S * 2.1, r.y - r.uy * S * 2.1, 0.45, 'power2.in', () => {
+    const [x, y] = reach(r, 2.1);
+    to(x, y, 0.5, 'power2.in', () => {
       root.classList.add('is-off');
       gsap.to(shade, {
-        y: S * 1.6, x: -r.ux * S * 0.4, rotation: r.ux > 0 ? 28 : -28, autoAlpha: 0, duration: 0.7, ease: 'power2.in',
+        y: S * 1.6, x: -r.ux * S * 0.4, rotation: r.ux > 0 ? 28 : -28, autoAlpha: 0, duration: 0.75, ease: 'power2.in',
         onComplete: () => { showUnder(); gsap.set(shade, { clearProps: 'all' }); keyboard && under.focus(); }
       });
     });
@@ -1434,20 +1449,23 @@ document.querySelectorAll('.exp-item').forEach(li => {
   front.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    S = root.offsetWidth;
-    const r = rim(S, 0); setG(r); peelOff(r, true);
+    if (!root.classList.contains('is-lifted')) useRim(corner());
+    peelOff(true);
   });
   front.addEventListener('pointerdown', e => {
     if (off || e.button > 0) return;
     e.preventDefault();
     S = root.offsetWidth;
-    const b = root.getBoundingClientRect();
     if (reduce) { showUnder(); return; }
-    const r = rim(e.clientX - b.left, e.clientY - b.top);
-    grab = { id: e.pointerId, sx: e.clientX, sy: e.clientY, r, moved: 0 };
-    tween && tween.kill && tween.kill();
-    G.x = r.x; G.y = r.y;
-    P.x = G.x; P.y = G.y;
+    // already peeling (the hover peel)? carry on from that fold instead of starting a new one
+    if (!root.classList.contains('is-lifted')) {
+      const b = root.getBoundingClientRect();
+      useRim(rim(e.clientX - b.left, e.clientY - b.top));
+      P.x = G.x; P.y = G.y;
+    }
+    kill();
+    grab = { id: e.pointerId, sx: e.clientX, sy: e.clientY, bx: P.x - G.x, by: P.y - G.y, moved: 0 };
+    if (window.gsap) grab.qx = gsap.quickTo(P, 'x', { duration: 0.28, ease: 'power3', onUpdate: draw }), grab.qy = gsap.quickTo(P, 'y', { duration: 0.28, ease: 'power3', onUpdate: draw });
     try { front.setPointerCapture(e.pointerId); } catch (_) {}
     root.classList.add('is-peeling');
   });
@@ -1455,42 +1473,43 @@ document.querySelectorAll('.exp-item').forEach(li => {
     if (!grab || e.pointerId !== grab.id) return;
     const dx = e.clientX - grab.sx, dy = e.clientY - grab.sy;
     grab.moved = Math.max(grab.moved, Math.hypot(dx, dy));
-    P.x = G.x + dx; P.y = G.y + dy;
-    draw();
+    const x = grab.tx = G.x + grab.bx + dx, y = grab.ty = G.y + grab.by + dy;
+    if (grab.qx) { grab.qx(x); grab.qy(y); } else { P.x = x; P.y = y; draw(); }
   });
   const release = e => {
     if (!grab || e.pointerId !== grab.id) return;
     const g = grab; grab = null;
     root.classList.remove('is-peeling');
-    if (g.moved < 4) {   // a tap: lift the edge a little so it shows it can be peeled
-      const r = g.r;
-      to(r.x - r.ux * S * 0.32, r.y - r.uy * S * 0.32, 0.25, 'power2.out', settle);
-      return;
+    if (g.moved < 4) {
+      if (mouse) return peelOff();                 // a click on the half-peeled sticker takes it off
+      half();                                      // a tap: peel it halfway, then let go
+      return window.gsap && gsap.delayedCall(1.1, () => { if (!grab && !off) settle(); });
     }
-    Math.hypot(P.x - G.x, P.y - G.y) > S * 0.6 ? peelOff(g.r) : settle();
+    const L = Math.hypot(g.tx - G.x, g.ty - G.y);
+    if (L > S * OFF) return peelOff();
+    over && mouse ? half() : settle();
   };
   front.addEventListener('pointerup', release);
   front.addEventListener('pointercancel', release);
 
   if (reduce || !window.gsap) return;
-  // hover: the top-right edge lifts a little, as a hint
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  if (mouse) {
     root.addEventListener('pointerenter', () => {
+      over = true;
       if (off || grab) return;
-      S = root.offsetWidth;
-      const r = rim(S, 0); setG(r);
-      to(r.x - r.ux * S * 0.2, r.y - r.uy * S * 0.2, 0.35, 'power2.out');
+      if (!root.classList.contains('is-lifted')) { useRim(corner()); P.x = G.x; P.y = G.y; }
+      half();
     });
-    root.addEventListener('pointerleave', () => { if (!off && !grab) settle(); });
+    root.addEventListener('pointerleave', () => { over = false; if (!off && !grab) settle(); });
   }
   // intro: it slaps on after the heads, then lifts its edge once
   const wait = document.documentElement.classList.contains('is-loading') ? (window.LOADER_REVEAL || 0) + 0.2 : 0;
   gsap.from(root, { autoAlpha: 0, scale: 1.6, rotation: -18, duration: 0.55, ease: 'power3.in', delay: wait + 1.4 });
   gsap.delayedCall(wait + 2.4, () => {
-    if (off || grab) return;
-    S = root.offsetWidth;
-    const r = rim(S, 0); setG(r);
-    to(r.x - r.ux * S * 0.3, r.y - r.uy * S * 0.3, 0.4, 'power2.out', () => gsap.delayedCall(0.25, () => { if (!grab && !off) settle(); }));
+    if (off || grab || over) return;
+    useRim(corner()); P.x = G.x; P.y = G.y;
+    const [x, y] = reach(rimNow, 0.35);
+    to(x, y, 0.6, 'expo.out', () => gsap.delayedCall(0.3, () => { if (!grab && !off && !over) settle(); }));
   });
 })();
 
