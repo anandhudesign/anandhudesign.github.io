@@ -393,18 +393,12 @@ html { overflow-x: clip; }
   .tl-panel { margin-top: 120px; }
 }
 
-/* loader: a thick blue scribble covers the screen, then rubs itself out to reveal the header */
-.loader { display: none; }
-.is-loading .loader { display: block; position: fixed; inset: 0; z-index: 3000; background: #ffffff; pointer-events: all; }
-.is-loading body { overflow: hidden; }
-.loader svg { display: block; width: 100%; height: 100%; }
-.loader path { fill: none; stroke: #0057ff; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
 
 /* Muzli "Nominated" sticker (skaar design in Figma): sits in the hero's left margin and peels off by hand.
    Grab it anywhere and drag: it folds along a straight crease halfway between where you took it and the
    pointer, the folded part shows the paper back with a roll at the fold and throws a shadow on what is still
-   stuck, and a blue "upvote on Muzli" face shows underneath. Let go early and it sticks back; pull it past
-   halfway and it comes off and drops away, leaving the link. */
+   stuck, and a blue "upvote on Muzli" face shows underneath. Let go and it always lays back down; it never
+   comes off. The blue face it uncovers is the link. */
 .peel {
   position: absolute;
   z-index: 4;
@@ -522,17 +516,8 @@ html { overflow-x: clip; }
   .c-label, .c-dot { transition: none !important; }
 }
 </style>
-<script>
-  // the blue scribble loader runs only with motion allowed; it gives up after 8s whatever happens
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.documentElement.classList.add('is-loading');
-    window.LOADER_REVEAL = 1.35;   // seconds until the header starts to show, so its own intro can wait for it
-    setTimeout(() => document.documentElement.classList.remove('is-loading'), 8000);
-  }
-</script>
 </head>
 <body style="margin:0">
-<div class="loader" aria-hidden="true"><svg><path pathLength="1"/></svg></div>
 <a class="skip" href="#about">Skip to content</a>
 
 <nav class="menu" aria-label="Site menu">
@@ -580,7 +565,7 @@ html { overflow-x: clip; }
   </div>
   <div class="peel" data-peel>
     <a class="peel-under" href="https://me.muz.li/skaar/skaar-anandhu-satheesh-brand-visual-designer-portfolio" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><b>upvote</b><span>on Muzli ↗</span></a>
-    <button class="peel-front" type="button" aria-label="Nominated for Muzli Picks. Peel the sticker off"><img src="images/muzli-nominated.png" alt="" width="440" height="440" draggable="false"></button>
+    <button class="peel-front" type="button" aria-label="Nominated for Muzli Picks. Upvote it on Muzli"><img src="images/muzli-nominated.png" alt="" width="440" height="440" draggable="false"></button>
     <div class="peel-shade"><div class="peel-flap"></div></div>
   </div>
 </main>
@@ -1274,32 +1259,6 @@ document.querySelectorAll('.exp-item').forEach(li => {
   items.forEach(it => { it.cur = target(it); paint(it); });
 })();
 
-// Loader: the blue line scribbles back and forth until the screen is blue, then rubs out along the same path,
-// uncovering the header as its intro plays.
-(() => {
-  const root = document.documentElement, el = document.querySelector('.loader');
-  if (!el || !root.classList.contains('is-loading')) { el && el.remove(); return; }
-  const done = () => { root.classList.remove('is-loading'); el.remove(); window.lenis && lenis.start(); };
-  if (!window.gsap) { done(); return; }
-  window.lenis && lenis.stop();
-  // draw the scribble for this screen: fat strokes that go down across it and back, crossing each other, close
-  // enough that together they leave nothing uncovered, turning round just past the edges
-  const W = innerWidth, H = innerHeight, sw = 0.2 * Math.max(W, H), step = sw * 0.45, svg = el.querySelector('svg'), path = el.querySelector('path');
-  const wob = [0.3, -0.25, 0.2, -0.3, 0.25, -0.2, 0.3, -0.15];
-  let y = -sw * 0.5, k = 0, d = 'M ' + -sw + ' ' + y;
-  while (y < H + sw * 0.5) {
-    d += ' Q ' + W / 2 + ' ' + (y + step * (1 + wob[k % 8])) + ' ' + (W + sw) + ' ' + (y + 2 * step);
-    d += ' Q ' + W / 2 + ' ' + (y + step * (1.5 + wob[(k + 3) % 8])) + ' ' + -sw + ' ' + (y + step);
-    y += step; k++;
-  }
-  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-  path.setAttribute('d', d); path.setAttribute('stroke-width', sw);
-  gsap.timeline({ onComplete: done })
-    .to(path, { strokeDashoffset: 0, autoRound: false, duration: 1.2, ease: 'power1.inOut' })
-    .set(el, { background: 'transparent' })
-    .to(path, { strokeDashoffset: -1, autoRound: false, duration: 1, ease: 'power1.inOut' }, window.LOADER_REVEAL || 1.35);
-})();
-
 // Hero headline (skaar design in Figma): OUTSIDE / ORDINARY. with three heads around it. The lines rise in,
 // the heads pop in one after another, then each floats on its own slow, out-of-step loops (bob, sway, tilt)
 // and leans a little toward the pointer. Reduced motion (or no GSAP) leaves everything still.
@@ -1308,15 +1267,14 @@ document.querySelectorAll('.exp-item').forEach(li => {
   if (!stage || !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const lines = stage.querySelectorAll('.hl-line svg');
   const heads = [...stage.querySelectorAll('.head')];
-  const wait = document.documentElement.classList.contains('is-loading') ? (window.LOADER_REVEAL || 0) + 0.2 : 0;   // after the scribble starts to lift
-  gsap.from(lines, { yPercent: 105, duration: 1.1, ease: 'power4.out', stagger: 0.12, delay: wait + 0.15 });
+  gsap.from(lines, { yPercent: 105, duration: 1.1, ease: 'power4.out', stagger: 0.12, delay: 0.15 });
   const amp = () => stage.offsetWidth * 0.01;
   heads.forEach((h, i) => {
     const wrap = document.createElement('div');
     wrap.className = 'head-float';
     wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     h.before(wrap); wrap.appendChild(h);
-    gsap.from(h, { autoAlpha: 0, scale: 0.4, rotation: i % 2 ? 12 : -12, duration: 0.9, ease: 'elastic.out(1, 0.6)', delay: wait + 0.5 + i * 0.14 });
+    gsap.from(h, { autoAlpha: 0, scale: 0.4, rotation: i % 2 ? 12 : -12, duration: 0.9, ease: 'elastic.out(1, 0.6)', delay: 0.5 + i * 0.14 });
     const t = 2.4 + i * 0.45;
     gsap.fromTo(wrap, { y: () => amp() }, { y: () => -amp(), duration: t, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: -i });
     gsap.fromTo(wrap, { rotation: -1.4 }, { rotation: 1.4, duration: t * 1.3, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: -i * 0.7 });
@@ -1356,8 +1314,9 @@ document.querySelectorAll('.exp-item').forEach(li => {
 // the pointer, at right angles to the drag: the front is clipped to the side away from your hand, and the
 // flap (the same silhouette in paper colour, via a mask) is clipped to your side and mirrored across the
 // crease. The fold point never jumps: it eases after the pointer, so dragging stays smooth. Mouse: hovering
-// peels it back to about halfway from the top-right, a click takes it off. Touch: a tap lifts it halfway and
-// lets go. Pull it far enough by hand and it comes off and drops away, leaving the upvote link underneath.
+// peels it back to about halfway from the top-right; leaving lays it back down. Touch: a tap lifts it halfway
+// and lets go. However far you pull it, letting go lays it back down: it never comes off. The blue face it
+// uncovers is the upvote link, so a click on that part goes to Muzli; Enter does the same from the keyboard.
 // Reduced motion: no drag, a tap or Enter flips it straight to the link.
 (() => {
   const root = document.querySelector('[data-peel]');
@@ -1369,7 +1328,6 @@ document.querySelectorAll('.exp-item').forEach(li => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const HALF = 0.9;    // fold reach for the hover peel, as a share of the sticker: the crease lands near the middle
-  const OFF = 1.25;    // pull further than this and it comes off
   const G = { x: 0, y: 0 }, P = { x: 0, y: 0 };
   let S = 0, off = false, grab = null, over = false, rimNow = null;
 
@@ -1421,7 +1379,7 @@ document.querySelectorAll('.exp-item').forEach(li => {
     gsap.to(P, { x, y, duration: dur, ease, onUpdate: draw, onComplete: done });
   };
   const reach = (r, f) => [r.x - r.ux * S * f, r.y - r.uy * S * f];
-  const settle = () => to(G.x, G.y, 0.8, 'elastic.out(1, 0.7)', flat);
+  const settle = () => to(G.x, G.y, 0.75, 'power3.out', flat);
   const half = () => { const [x, y] = reach(rimNow, HALF); to(x, y, 0.7, 'expo.out'); };
 
   const showUnder = () => {
@@ -1431,26 +1389,10 @@ document.querySelectorAll('.exp-item').forEach(li => {
     under.removeAttribute('aria-hidden');
     under.tabIndex = 0;
   };
-  const peelOff = keyboard => {
-    if (off) return;
-    if (reduce || !window.gsap) { showUnder(); keyboard && under.focus(); return; }
-    const r = rimNow;
-    // carry the fold right across, then let the loose sticker drop away
-    const [x, y] = reach(r, 2.1);
-    to(x, y, 0.5, 'power2.in', () => {
-      root.classList.add('is-off');
-      gsap.to(shade, {
-        y: S * 1.6, x: -r.ux * S * 0.4, rotation: r.ux > 0 ? 28 : -28, autoAlpha: 0, duration: 0.75, ease: 'power2.in',
-        onComplete: () => { showUnder(); gsap.set(shade, { clearProps: 'all' }); keyboard && under.focus(); }
-      });
-    });
-  };
-
   front.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    if (!root.classList.contains('is-lifted')) useRim(corner());
-    peelOff(true);
+    window.open(under.href, '_blank', 'noopener');
   });
   front.addEventListener('pointerdown', e => {
     if (off || e.button > 0) return;
@@ -1481,12 +1423,10 @@ document.querySelectorAll('.exp-item').forEach(li => {
     const g = grab; grab = null;
     root.classList.remove('is-peeling');
     if (g.moved < 4) {
-      if (mouse) return peelOff();                 // a click on the half-peeled sticker takes it off
+      if (mouse) return;                           // a click on the sticker itself does nothing; the blue part is the link
       half();                                      // a tap: peel it halfway, then let go
       return window.gsap && gsap.delayedCall(1.1, () => { if (!grab && !off) settle(); });
     }
-    const L = Math.hypot(g.tx - G.x, g.ty - G.y);
-    if (L > S * OFF) return peelOff();
     over && mouse ? half() : settle();
   };
   front.addEventListener('pointerup', release);
@@ -1503,9 +1443,8 @@ document.querySelectorAll('.exp-item').forEach(li => {
     root.addEventListener('pointerleave', () => { over = false; if (!off && !grab) settle(); });
   }
   // intro: it slaps on after the heads, then lifts its edge once
-  const wait = document.documentElement.classList.contains('is-loading') ? (window.LOADER_REVEAL || 0) + 0.2 : 0;
-  gsap.from(root, { autoAlpha: 0, scale: 1.6, rotation: -18, duration: 0.55, ease: 'power3.in', delay: wait + 1.4 });
-  gsap.delayedCall(wait + 2.4, () => {
+  gsap.from(root, { autoAlpha: 0, scale: 1.6, rotation: -18, duration: 0.55, ease: 'power3.in', delay: 1.4 });
+  gsap.delayedCall(2.4, () => {
     if (off || grab || over) return;
     useRim(corner()); P.x = G.x; P.y = G.y;
     const [x, y] = reach(rimNow, 0.35);
