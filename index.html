@@ -681,11 +681,12 @@ html { overflow-x: clip; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://unpkg.com/lenis@1.3.30/dist/lenis.min.js"></script>
 <script>
-// Smooth scroll (Lenis), one frame loop: GSAP's ticker drives it. Wheel and trackpad glide with a light
-// ease; anchor links glide to their section. Skipped for reduced motion, and when either library is missing.
+// Smooth scroll (Lenis), one frame loop: GSAP's ticker drives it. Tuned like vyashin.com: a 0.1 glide and a
+// slightly softer wheel (0.8), vertical gestures only, and a glide in progress stops when you jump to a section.
+// Touch keeps the phone's own scrolling. Anchor links glide to their section. Skipped for reduced motion, and when either library is missing.
 (() => {
   if (!window.Lenis || !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const lenis = new Lenis({ autoRaf: false, lerp: 0.09, wheelMultiplier: 1, anchors: true });
+  const lenis = new Lenis({ autoRaf: false, lerp: 0.1, wheelMultiplier: 0.8, touchMultiplier: 1, gestureOrientation: 'vertical', smoothWheel: true, syncTouch: false, stopInertiaOnNavigate: true, anchors: true });
   gsap.ticker.add(time => lenis.raf(time * 1000));
   gsap.ticker.lagSmoothing(0);
   if (window.ScrollTrigger) lenis.on('scroll', ScrollTrigger.update);
@@ -1272,6 +1273,7 @@ document.querySelectorAll('.exp-item').forEach(li => {
   const heads = [...stage.querySelectorAll('.head')];
   gsap.from(lines, { yPercent: 105, duration: 1.1, ease: 'power4.out', stagger: 0.12, delay: 0.15 });
   const amp = () => stage.offsetWidth * 0.01;
+  const floats = [];
   heads.forEach((h, i) => {
     const wrap = document.createElement('div');
     wrap.className = 'head-float';
@@ -1279,9 +1281,12 @@ document.querySelectorAll('.exp-item').forEach(li => {
     h.before(wrap); wrap.appendChild(h);
     gsap.from(h, { autoAlpha: 0, scale: 0.4, rotation: i % 2 ? 12 : -12, duration: 0.9, ease: 'elastic.out(1, 0.6)', delay: 0.5 + i * 0.14 });
     const t = 2.4 + i * 0.45;
-    gsap.fromTo(wrap, { y: () => amp() }, { y: () => -amp(), duration: t, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: -i });
-    gsap.fromTo(wrap, { rotation: -1.4 }, { rotation: 1.4, duration: t * 1.3, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: -i * 0.7 });
+    floats.push(
+      gsap.fromTo(wrap, { y: () => amp() }, { y: () => -amp(), duration: t, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: -i }),
+      gsap.fromTo(wrap, { rotation: -1.4 }, { rotation: 1.4, duration: t * 1.3, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: -i * 0.7 }));
   });
+  // the floating never stops on its own, so rest it while the hero is off screen; nothing else has to keep up with it
+  new IntersectionObserver(([e]) => floats.forEach(tw => e.isIntersecting ? tw.resume() : tw.pause())).observe(stage);
   // notes: each head writes its note letter by letter and draws its arrow; leaving rubs it out.
   // Mouse shows it on hover; touch shows it on tap (tap again or elsewhere to hide).
   const notes = [...stage.querySelectorAll('.note')].map(n => {
@@ -1480,17 +1485,17 @@ document.querySelectorAll('.exp-item').forEach(li => {
     sec.classList.add('is-scene');
     from = big;
     const f = flyIn(true);
-    const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + innerHeight * 2.2, pin: true, scrub: 0.6, invalidateOnRefresh: true, onRefresh: f.update } });
+    const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + innerHeight * 2.2, pin: true, scrub: 0.75, invalidateOnRefresh: true, onRefresh: f.update } });
     tl.fromTo(words, { fillOpacity: 0.12 }, { fillOpacity: 1, duration: 0.12, stagger: 0.1 })
       .to(f.st, { p: 1, duration: 1.2, ease: 'sine.out', onUpdate: f.update }, '+=0.15')
       .to({}, { duration: 0.4 });
     return () => { sec.classList.remove('is-scene'); card.style.transform = ''; };
   });
   mm.add('(max-width: 760px), (max-height: 639px)', () => {
-    gsap.fromTo(words, { fillOpacity: 0.12 }, { fillOpacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: tag, start: 'top 85%', end: 'bottom 45%', scrub: 0.6 } });
+    gsap.fromTo(words, { fillOpacity: 0.12 }, { fillOpacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: tag, start: 'top 85%', end: 'bottom 45%', scrub: 0.75 } });
     from = small; // a phone-sized card at 3x would hide the tagline as it passes
     const f = flyIn(false);
-    gsap.to(f.st, { p: 1, ease: 'sine.out', onUpdate: f.update, scrollTrigger: { trigger: card, start: 'top bottom', end: 'center 55%', scrub: 0.6, onRefresh: f.update } });
+    gsap.to(f.st, { p: 1, ease: 'sine.out', onUpdate: f.update, scrollTrigger: { trigger: card, start: 'top bottom', end: 'center 55%', scrub: 0.75, onRefresh: f.update } });
     return () => { card.style.transform = ''; };
   });
   addEventListener('load', () => ScrollTrigger.refresh());
@@ -1502,7 +1507,7 @@ document.querySelectorAll('.exp-item').forEach(li => {
 document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head => {
   if (!window.gsap || !window.ScrollTrigger || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   gsap.registerPlugin(ScrollTrigger);
-  gsap.fromTo(head.querySelectorAll('.tw'), { fillOpacity: 0.12 }, { fillOpacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: head, start: 'top 85%', end: 'bottom 45%', scrub: 0.6, refreshPriority: -1 } });   // measured after the pinned tagline above adds its spacing
+  gsap.fromTo(head.querySelectorAll('.tw'), { fillOpacity: 0.12 }, { fillOpacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: head, start: 'top 85%', end: 'bottom 45%', scrub: 0.75, refreshPriority: -1 } });   // measured after the pinned tagline above adds its spacing
 });
 
 // An organized creative chaos (after tlb.betteroff.studio's header strip): the images sit in one row under the
@@ -1732,7 +1737,7 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   const state = { p: 0 };
   measure(); render(0);
   gsap.to(state, { p: 1, ease: 'none', onUpdate: () => render(state.p),
-    scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + Math.round(fly + slide), pin: true, scrub: 0.8,
+    scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + Math.round(fly + slide), pin: true, scrub: 0.75,
                      invalidateOnRefresh: true, onRefreshInit: measure, onRefresh: () => render(state.p) } });
   // If the page grows or shrinks after load (late images, a host frame that resizes), work the scroll positions out again.
   if (window.ResizeObserver) {
@@ -1754,7 +1759,7 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   let shift = 0;
   const measure = () => { shift = Math.max(0, row.scrollWidth - innerWidth); };
   measure();
-  gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + Math.max(innerHeight * 0.6, shift * 1.15), pin: true, scrub: 0.8, invalidateOnRefresh: true, onRefreshInit: measure } })
+  gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + Math.max(innerHeight * 0.6, shift * 1.15), pin: true, scrub: 0.75, invalidateOnRefresh: true, onRefreshInit: measure } })
     .fromTo(row, { x: 0 }, { x: () => -shift, ease: 'none' }, 0)
     .fromTo(head, { x: 0 }, { x: () => -innerWidth * 0.03, ease: 'none' }, 0);
 })();
