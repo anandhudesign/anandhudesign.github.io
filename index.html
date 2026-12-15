@@ -400,6 +400,52 @@ html { overflow-x: clip; }
 .loader svg { display: block; width: 100%; height: 100%; }
 .loader path { fill: none; stroke: #0057ff; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
 
+/* Muzli "Nominated" sticker (skaar design in Figma): sits in the hero's left margin and peels off by hand.
+   Grab it anywhere and drag: it folds along a straight crease halfway between where you took it and the
+   pointer, the folded part shows the paper back with a roll at the fold and throws a shadow on what is still
+   stuck, and a blue "upvote on Muzli" face shows underneath. Let go early and it sticks back; pull it past
+   halfway and it comes off and drops away, leaving the link. */
+.peel {
+  position: absolute;
+  z-index: 4;
+  left: calc(var(--k) * 35);
+  top: calc(var(--k) * 324);
+  width: max(76px, calc(var(--k) * 114));
+  aspect-ratio: 1;
+  container-type: inline-size;
+  --back: #f4f2ed;
+}
+.peel-front { all: unset; position: absolute; inset: 0; display: block; border-radius: 50%; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.peel-front img { display: block; width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.peel-front:focus-visible { outline: 2px solid #0057ff; outline-offset: 4px; }
+.peel.is-peeling .peel-front { cursor: grabbing; }
+.peel-under {
+  position: absolute; inset: 9%;
+  display: grid; place-content: center; gap: 2cqw;
+  border-radius: 50%;
+  background: #0057ff; color: #ffffff;
+  box-shadow: inset 0 2px 7px rgba(0, 0, 0, .3);
+  font-family: var(--sans); text-align: center; text-decoration: none; line-height: 1;
+  visibility: hidden;
+}
+.peel-under b { font-size: 19cqw; font-weight: 700; letter-spacing: -.02em; }
+.peel-under span { font-size: 10cqw; font-weight: 500; }
+.peel-under:focus-visible { outline: 2px solid #0057ff; outline-offset: 4px; }
+.peel.is-lifted .peel-under, .peel.is-off .peel-under { visibility: visible; }
+.peel-shade { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .3)); }
+.peel-flap {
+  position: absolute; inset: 0; display: none;
+  transform-origin: 0 0;
+  background-color: var(--back);
+  -webkit-mask: url(images/muzli-nominated.png) center / 100% 100% no-repeat;
+          mask: url(images/muzli-nominated.png) center / 100% 100% no-repeat;
+}
+.peel.is-lifted .peel-flap { display: block; }
+.peel.is-off .peel-front { display: none; }
+@media (max-width: 760px) {
+  .peel { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); top: 64px; width: 76px; }
+}
+
 /* phones */
 @media (max-width: 760px) {
   .hero {
@@ -531,6 +577,11 @@ html { overflow-x: clip; }
     <a class="btn" href="Anandhusatheesh_resume_2026.pdf" download="Anandhu-Satheesh-CV-2026.pdf">Download CV</a>
     <a class="btn solid" href="mailto:Anandhusatheesh700@gmail.com">Let's talk
       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+  <div class="peel" data-peel>
+    <a class="peel-under" href="https://me.muz.li/skaar/skaar-anandhu-satheesh-brand-visual-designer-portfolio" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><b>upvote</b><span>on Muzli ↗</span></a>
+    <button class="peel-front" type="button" aria-label="Nominated for Muzli Picks. Peel the sticker off"><img src="images/muzli-nominated.png" alt="" width="440" height="440" draggable="false"></button>
+    <div class="peel-shade"><div class="peel-flap"></div></div>
   </div>
 </main>
 
@@ -1299,6 +1350,148 @@ document.querySelectorAll('.exp-item').forEach(li => {
     const dx = e.clientX / innerWidth - 0.5, dy = e.clientY / innerHeight - 0.5;
     lean.forEach((l, i) => { const d = (i + 1) * amp() * 0.9; l.x(dx * d); l.y(dy * d); });
   }, { passive: true });
+})();
+
+// Muzli sticker peel (see the .peel styles). The crease is the line halfway between the point you took and
+// the pointer, at right angles to the drag: the front is clipped to the side away from your hand, and the
+// flap (the same silhouette in paper colour, via a mask) is clipped to your side and mirrored across the
+// crease. Reduced motion: no drag, a tap or Enter flips it straight to the link underneath.
+(() => {
+  const root = document.querySelector('[data-peel]');
+  if (!root) return;
+  const front = root.querySelector('.peel-front');
+  const under = root.querySelector('.peel-under');
+  const shade = root.querySelector('.peel-shade');
+  const flap = root.querySelector('.peel-flap');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const G = { x: 0, y: 0 }, P = { x: 0, y: 0 };
+  let S = 0, off = false, grab = null, tween = null;
+
+  // keep the part of a polygon where sign * (X - M)·d <= 0
+  const cut = (pts, M, d, sign) => {
+    const f = p => sign * ((p[0] - M[0]) * d[0] + (p[1] - M[1]) * d[1]);
+    const out = [];
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length], fa = f(a), fb = f(b);
+      if (fa <= 0) out.push(a);
+      if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    });
+    return out.length > 2 ? 'polygon(' + out.map(q => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')' : 'polygon(0 0, 0 0, 0 0)';
+  };
+  const flat = () => { front.style.clipPath = ''; flap.style.clipPath = ''; root.classList.remove('is-lifted'); };
+  const draw = () => {
+    const vx = P.x - G.x, vy = P.y - G.y, L = Math.hypot(vx, vy);
+    if (L < 0.5) return flat();
+    const d = [-vx / L, -vy / L];                 // crease normal, pointing back toward the point you took
+    const M = [(G.x + P.x) / 2, (G.y + P.y) / 2];  // the crease passes here
+    const sq = [[0, 0], [S, 0], [S, S], [0, S]];
+    front.style.clipPath = cut(sq, M, d, 1);
+    flap.style.clipPath = cut(sq, M, d, -1);
+    const m = M[0] * d[0] + M[1] * d[1];
+    flap.style.transform = `matrix(${1 - 2 * d[0] * d[0]},${-2 * d[0] * d[1]},${-2 * d[0] * d[1]},${1 - 2 * d[1] * d[1]},${2 * m * d[0]},${2 * m * d[1]})`;
+    // the roll: dark in the crease, a highlight just past it, fading out across the flap
+    const a = Math.atan2(d[0], -d[1]);
+    const len = S * (Math.abs(Math.sin(a)) + Math.abs(Math.cos(a)));
+    const t0 = len / 2 + (M[0] - S / 2) * d[0] + (M[1] - S / 2) * d[1];
+    const c = Math.max(6, S * 0.09);
+    flap.style.backgroundImage = `linear-gradient(${a}rad, rgba(0,0,0,.3) ${t0}px, rgba(255,255,255,.7) ${t0 + c * 0.6}px, rgba(255,255,255,0) ${t0 + c * 1.8}px, rgba(0,0,0,.08) ${t0 + L * 0.5}px)`;
+    root.classList.add('is-lifted');
+  };
+  // the point on the sticker's rim in the direction of (x, y) from its centre
+  const rim = (x, y) => {
+    const c = S / 2, dx = x - c, dy = y - c, l = Math.hypot(dx, dy) || 1;
+    const ux = l > 1 ? dx / l : Math.SQRT1_2, uy = l > 1 ? dy / l : -Math.SQRT1_2;
+    return { x: c + ux * c * 0.97, y: c + uy * c * 0.97, ux, uy };
+  };
+  const to = (x, y, dur, ease, done) => {
+    tween && tween.kill && tween.kill();
+    if (!window.gsap) { P.x = x; P.y = y; draw(); done && done(); return; }
+    tween = gsap.to(P, { x, y, duration: dur, ease, onUpdate: draw, onComplete: done });
+  };
+  const settle = () => to(G.x, G.y, 0.7, 'elastic.out(1, 0.45)', flat);
+  const setG = r => { G.x = P.x = r.x; G.y = P.y = r.y; };
+
+  const showUnder = () => {
+    off = true;
+    root.classList.add('is-off');
+    flat();
+    under.removeAttribute('aria-hidden');
+    under.tabIndex = 0;
+  };
+  const peelOff = (r, keyboard) => {
+    if (off) return;
+    if (reduce || !window.gsap) { showUnder(); keyboard && under.focus(); return; }
+    // carry the fold right across, then let the loose sticker drop away
+    to(r.x - r.ux * S * 2.1, r.y - r.uy * S * 2.1, 0.45, 'power2.in', () => {
+      root.classList.add('is-off');
+      gsap.to(shade, {
+        y: S * 1.6, x: -r.ux * S * 0.4, rotation: r.ux > 0 ? 28 : -28, autoAlpha: 0, duration: 0.7, ease: 'power2.in',
+        onComplete: () => { showUnder(); gsap.set(shade, { clearProps: 'all' }); keyboard && under.focus(); }
+      });
+    });
+  };
+
+  front.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    S = root.offsetWidth;
+    const r = rim(S, 0); setG(r); peelOff(r, true);
+  });
+  front.addEventListener('pointerdown', e => {
+    if (off || e.button > 0) return;
+    e.preventDefault();
+    S = root.offsetWidth;
+    const b = root.getBoundingClientRect();
+    if (reduce) { showUnder(); return; }
+    const r = rim(e.clientX - b.left, e.clientY - b.top);
+    grab = { id: e.pointerId, sx: e.clientX, sy: e.clientY, r, moved: 0 };
+    tween && tween.kill && tween.kill();
+    G.x = r.x; G.y = r.y;
+    P.x = G.x; P.y = G.y;
+    try { front.setPointerCapture(e.pointerId); } catch (_) {}
+    root.classList.add('is-peeling');
+  });
+  front.addEventListener('pointermove', e => {
+    if (!grab || e.pointerId !== grab.id) return;
+    const dx = e.clientX - grab.sx, dy = e.clientY - grab.sy;
+    grab.moved = Math.max(grab.moved, Math.hypot(dx, dy));
+    P.x = G.x + dx; P.y = G.y + dy;
+    draw();
+  });
+  const release = e => {
+    if (!grab || e.pointerId !== grab.id) return;
+    const g = grab; grab = null;
+    root.classList.remove('is-peeling');
+    if (g.moved < 4) {   // a tap: lift the edge a little so it shows it can be peeled
+      const r = g.r;
+      to(r.x - r.ux * S * 0.32, r.y - r.uy * S * 0.32, 0.25, 'power2.out', settle);
+      return;
+    }
+    Math.hypot(P.x - G.x, P.y - G.y) > S * 0.6 ? peelOff(g.r) : settle();
+  };
+  front.addEventListener('pointerup', release);
+  front.addEventListener('pointercancel', release);
+
+  if (reduce || !window.gsap) return;
+  // hover: the top-right edge lifts a little, as a hint
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    root.addEventListener('pointerenter', () => {
+      if (off || grab) return;
+      S = root.offsetWidth;
+      const r = rim(S, 0); setG(r);
+      to(r.x - r.ux * S * 0.2, r.y - r.uy * S * 0.2, 0.35, 'power2.out');
+    });
+    root.addEventListener('pointerleave', () => { if (!off && !grab) settle(); });
+  }
+  // intro: it slaps on after the heads, then lifts its edge once
+  const wait = document.documentElement.classList.contains('is-loading') ? (window.LOADER_REVEAL || 0) + 0.2 : 0;
+  gsap.from(root, { autoAlpha: 0, scale: 1.6, rotation: -18, duration: 0.55, ease: 'power3.in', delay: wait + 1.4 });
+  gsap.delayedCall(wait + 2.4, () => {
+    if (off || grab) return;
+    S = root.offsetWidth;
+    const r = rim(S, 0); setG(r);
+    to(r.x - r.ux * S * 0.3, r.y - r.uy * S * 0.3, 0.4, 'power2.out', () => gsap.delayedCall(0.25, () => { if (!grab && !off) settle(); }));
+  });
 })();
 
 // Tagline + about card (after quang.studio). Desktop: the section pins; scrolling fills the tagline word by
