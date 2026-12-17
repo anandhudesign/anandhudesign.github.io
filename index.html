@@ -457,7 +457,22 @@ html { overflow-x: clip; }
 .mo-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mo-sound { position: absolute; right: 16px; bottom: 16px; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px;
   background: rgba(255, 255, 255, .86); color: #1c1917; font: 500 14px/1 var(--sans); cursor: pointer; }
-.mo-sound:focus-visible { outline: 2px solid #0057ff; outline-offset: 2px; }
+.mo-sound:focus-visible, .mo-watch:focus-visible, .mo-p-close:focus-visible { outline: 2px solid #0057ff; outline-offset: 2px; }
+.mo-watch { position: absolute; left: 16px; bottom: 16px; z-index: 1; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px;
+  background: #0057ff; color: #ffffff; font: 500 14px/1 var(--sans); cursor: pointer; }
+.mo-watch::before { content: ""; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }
+/* the player: the film on its own over a dark screen, with sound and the browser's own controls */
+.mo-player { position: fixed; inset: 0; z-index: 950; display: grid; place-items: center; padding: 76px 33px 33px; background: #0a0a0a;
+  opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
+.mo-player.open { opacity: 1; visibility: visible; transition: opacity .35s; }
+.watching .cat { visibility: hidden; }
+.mo-player video { display: block; width: min(100%, calc((100svh - 109px) * 16 / 9)); aspect-ratio: 16 / 9; height: auto; background: #000000;
+  transform: scale(.94); transition: transform .6s cubic-bezier(.16, 1, .3, 1); }
+.mo-player.open video { transform: none; }
+.mo-p-top { position: absolute; top: 16px; left: 33px; right: 33px; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #ffffff; }
+.mo-p-name { margin: 0; font: 400 24px/1.2 var(--sans); letter-spacing: -0.04em; }
+.mo-p-close { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #ffffff; color: #1c1917; font: 500 14px/1 var(--sans); cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .mo-player, .mo-player.open, .mo-player video { transition: none; } .mo-player video { transform: none; } }
 @media (max-width: 760px) {
   .motion { padding: 72px 0 24px; }
   .mo-head { padding: 0 16px; margin-bottom: 16px; }
@@ -466,6 +481,10 @@ html { overflow-x: clip; }
   .mo-band { grid-template-columns: 1fr; gap: 4px; padding: 14px 0; }
   .mo-name { font-size: 28px; }
   .mo-media { aspect-ratio: 16 / 9; }
+  .mo-player { padding: 68px 12px 12px; }
+  .mo-player video { width: min(100%, calc((100svh - 80px) * 16 / 9)); }
+  .mo-p-top { left: 12px; right: 12px; top: 12px; }
+  .mo-p-name { font-size: 20px; }
 }
 
 /* frost: a band along the bottom of the screen that blurs what scrolls under it, harder toward the edge.
@@ -687,15 +706,15 @@ html { overflow-x: clip; }
   <ul class="mo-list">
     <li class="mo-item"><article class="mo-card">
       <div class="mo-band"><h3 class="mo-name"><span>Revolte</span></h3><p class="mo-line"><span>Launch trailer for Revolte on Product Hunt, built to sell the idea in the first few seconds.</span></p></div>
-      <div class="mo-media" data-cursor="sound on"><video data-video="Revolte_producthunt_trailer.mp4" muted loop playsinline preload="none" aria-label="Revolte launch trailer for Product Hunt"></video><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
+      <div class="mo-media" data-cursor="play"><video data-video="Revolte_producthunt_trailer.mp4" muted loop playsinline preload="none" aria-label="Revolte launch trailer for Product Hunt"></video><button class="mo-watch" type="button">Watch</button><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
     </article></li>
     <li class="mo-item"><article class="mo-card">
       <div class="mo-band"><h3 class="mo-name"><span>Amazon Prime</span></h3><p class="mo-line"><span>A trailer cut for an Amazon Prime film, paced to pull you in and leave you wanting the rest.</span></p></div>
-      <div class="mo-media" data-cursor="sound on"><video data-video="BP2_Creative_20s_1920x1080.mp4" muted loop playsinline preload="none" aria-label="Trailer cut for an Amazon Prime film"></video><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
+      <div class="mo-media" data-cursor="play"><video data-video="BP2_Creative_20s_1920x1080.mp4" muted loop playsinline preload="none" aria-label="Trailer cut for an Amazon Prime film"></video><button class="mo-watch" type="button">Watch</button><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
     </article></li>
     <li class="mo-item"><article class="mo-card">
       <div class="mo-band"><h3 class="mo-name"><span>Gocomet</span></h3><p class="mo-line"><span>Launch film for Viera by Gocomet, turning a logistics product into a story you can follow.</span></p></div>
-      <div class="mo-media" data-cursor="sound on"><video data-video="gocomet_viera_Anandhu.mp4" muted loop playsinline preload="none" aria-label="Gocomet Viera launch film"></video><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
+      <div class="mo-media" data-cursor="play"><video data-video="gocomet_viera_Anandhu.mp4" muted loop playsinline preload="none" aria-label="Gocomet Viera launch film"></video><button class="mo-watch" type="button">Watch</button><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
     </article></li>
   </ul>
 </section>
@@ -1851,8 +1870,9 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
 // Motion videos (skaar design, after moisez.com's project cards). The cards stack by themselves with CSS sticky.
 // The originals are too big for the site's repository, so the live site streams them from the repo's
 // "motion-videos" release; a local preview plays the copies in the ignored videos/ folder. Each video loads
-// when its card nears the screen and plays muted only while it's on screen. Tapping the picture or the button
-// turns its sound on or off (only one plays with sound at a time). Each card's name and line rise out of a mask as
+// when its card nears the screen and plays muted only while it's on screen. Clicking the picture or Watch opens the
+// film in a player over the page, from the start, with sound and controls; Esc, Close or a click outside it closes it.
+// The Sound button turns a card's sound on or off in place (only one plays with sound at a time). Each card's name and line rise out of a mask as
 // it arrives. Reduced motion: no autoplay and no rising text; tap to play.
 (() => {
   const sec = document.querySelector('.motion');
@@ -1860,14 +1880,14 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const base = local ? 'videos/' : 'https://github.com/anandhudesign/anandhudesign.github.io/releases/download/motion-videos/';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cards = [...sec.querySelectorAll('.mo-media')].map(m => ({ m, v: m.querySelector('video'), b: m.querySelector('.mo-sound'), on: false }));
+  const cards = [...sec.querySelectorAll('.mo-media')].map(m => ({ m, v: m.querySelector('video'), b: m.querySelector('.mo-sound'), w: m.querySelector('.mo-watch'),
+    name: m.closest('.mo-card').querySelector('.mo-name').textContent.trim() }));
+  let watching = false;
   const load = c => { if (!c.v.src) { c.v.preload = 'auto'; c.v.src = base + c.v.dataset.video; } };
   const play = c => { load(c); const p = c.v.play(); p && p.catch(() => {}); };
   const say = c => {
     const loud = !c.v.muted;
     c.b.textContent = loud ? 'Sound off' : 'Sound on'; c.b.setAttribute('aria-pressed', String(loud));
-    c.m.dataset.cursor = loud ? 'sound off' : 'sound on';
-    const label = document.querySelector('.c-label'); if (label && c.m.matches(':hover')) label.textContent = c.m.dataset.cursor;
   };
   const toggle = c => {
     const loud = c.v.muted;
@@ -1876,14 +1896,14 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
     if (loud || c.v.paused) play(c);
   };
   cards.forEach(c => {
-    c.m.addEventListener('click', e => { if (e.target !== c.b) toggle(c); });
+    c.m.addEventListener('click', e => { if (e.target !== c.b) open(c); });
     c.b.addEventListener('click', () => toggle(c));
   });
   // each film starts a screen ahead of its card and then keeps looping, muted; nothing pauses it
   const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) play(cards.find(c => c.m === e.target)); }), { rootMargin: '100% 0px' });
-  cards.forEach(c => { near.observe(c.m); c.v.addEventListener('pause', () => { if (c.v.src) play(c); }); });
+  cards.forEach(c => { near.observe(c.m); c.v.addEventListener('pause', () => { if (c.v.src && !watching) play(c); }); });
   // a browser that blocks autoplay (phones on low power) gets another go on the first touch, and on coming back to the tab
-  const nudge = () => cards.forEach(c => { if (c.v.src && c.v.paused) play(c); });
+  const nudge = () => { if (!watching) cards.forEach(c => { if (c.v.src && c.v.paused) play(c); }); };
   ['pointerdown', 'touchstart', 'keydown'].forEach(t => addEventListener(t, nudge, { passive: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) nudge(); });
   // sound stays with the card in view: once it's off screen or the next card covers it, it goes quiet but keeps playing
@@ -1895,6 +1915,39 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
     if (next && next.getBoundingClientRect().top <= c.m.getBoundingClientRect().top + 8) hush(c);
   });
   window.lenis ? lenis.on('scroll', covered) : addEventListener('scroll', covered, { passive: true });
+  // the player. The cards pause underneath it so only the open film streams, and pick up again on close.
+  const pl = document.createElement('div');
+  pl.className = 'mo-player'; pl.setAttribute('role', 'dialog'); pl.setAttribute('aria-modal', 'true');
+  pl.innerHTML = '<div class="mo-p-top"><p class="mo-p-name"></p><button class="mo-p-close" type="button">Close</button></div><video controls playsinline preload="none"></video>';
+  document.body.append(pl);
+  const pv = pl.querySelector('video'), shut = pl.querySelector('.mo-p-close');
+  let back = null;
+  function open(c) {
+    back = document.activeElement; watching = true;
+    cards.forEach(o => { hush(o); o.v.pause(); });
+    pl.querySelector('.mo-p-name').textContent = c.name; pl.setAttribute('aria-label', c.name);
+    pv.src = base + c.v.dataset.video; pv.muted = false;
+    const p = pv.play(); p && p.catch(() => { pv.muted = true; pv.play().catch(() => {}); });
+    pl.classList.add('open'); document.documentElement.style.overflow = 'hidden'; document.documentElement.classList.add('watching');
+    if (window.lenis) lenis.stop();
+    shut.focus({ preventScroll: true });
+  }
+  function close() {
+    if (!watching) return;
+    pv.pause(); pv.removeAttribute('src'); pv.load();
+    pl.classList.remove('open'); document.documentElement.style.overflow = ''; document.documentElement.classList.remove('watching');
+    if (window.lenis) lenis.start();
+    watching = false; nudge();
+    if (back && back.focus) back.focus({ preventScroll: true });
+  }
+  cards.forEach(c => c.w.addEventListener('click', e => { e.stopPropagation(); open(c); }));
+  shut.addEventListener('click', close);
+  pl.addEventListener('click', e => { if (e.target === pl) close(); });
+  document.addEventListener('keydown', e => {
+    if (!watching) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === shut ? pv : shut).focus(); }   // focus stays in the player
+  });
   // the masked rise of each card's name and line
   if (still || !window.gsap || !window.ScrollTrigger) return;
   sec.querySelectorAll('.mo-card').forEach(card => {
