@@ -1809,7 +1809,7 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   const base = local ? 'videos/' : 'https://github.com/anandhudesign/anandhudesign.github.io/releases/download/motion-videos/';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cards = [...sec.querySelectorAll('.mo-media')].map(m => ({ m, v: m.querySelector('video'), b: m.querySelector('.mo-sound'), on: false }));
-  const load = c => { if (!c.v.src) { c.v.preload = 'metadata'; c.v.src = base + c.v.dataset.video; } };   // just the first details until it plays
+  const load = c => { if (!c.v.src) { c.v.preload = 'auto'; c.v.src = base + c.v.dataset.video; } };
   const play = c => { load(c); const p = c.v.play(); p && p.catch(() => {}); };
   const say = c => {
     const loud = !c.v.muted;
@@ -1827,18 +1827,20 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
     c.m.addEventListener('click', e => { if (e.target !== c.b) toggle(c); });
     c.b.addEventListener('click', () => toggle(c));
   });
-  // fetch a little ahead of the card; play only while it's on screen
-  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { load(cards.find(c => c.m === e.target)); near.unobserve(e.target); } }), { rootMargin: '100% 0px' });
-  cards.forEach(c => near.observe(c.m));
-  // a card is out of sight when it's off screen or when the next card has slid over it
-  const rest = c => { c.v.pause(); if (!c.v.muted) { c.v.muted = true; say(c); } };
-  const check = c => { if (c.on && !c.under && !still) play(c); else rest(c); };
-  cards.forEach(c => new IntersectionObserver(([e]) => { c.on = e.isIntersecting; check(c); }, { threshold: 0.25 }).observe(c.m));
+  // each film starts a screen ahead of its card and then keeps looping, muted; nothing pauses it
+  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) play(cards.find(c => c.m === e.target)); }), { rootMargin: '100% 0px' });
+  cards.forEach(c => { near.observe(c.m); c.v.addEventListener('pause', () => { if (c.v.src) play(c); }); });
+  // a browser that blocks autoplay (phones on low power) gets another go on the first touch, and on coming back to the tab
+  const nudge = () => cards.forEach(c => { if (c.v.src && c.v.paused) play(c); });
+  ['pointerdown', 'touchstart', 'keydown'].forEach(t => addEventListener(t, nudge, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) nudge(); });
+  // sound stays with the card in view: once it's off screen or the next card covers it, it goes quiet but keeps playing
+  const hush = c => { if (!c.v.muted) { c.v.muted = true; say(c); } };
+  cards.forEach(c => new IntersectionObserver(([e]) => { if (!e.isIntersecting) hush(c); }, { threshold: 0.25 }).observe(c.m));
   const items = [...sec.querySelectorAll('.mo-item')];
   const covered = () => cards.forEach((c, i) => {
-    const next = items[i + 1]; if (!next) return;
-    const under = next.getBoundingClientRect().top <= c.m.getBoundingClientRect().top + 8;
-    if (under !== !!c.under) { c.under = under; check(c); }
+    const next = items[i + 1];
+    if (next && next.getBoundingClientRect().top <= c.m.getBoundingClientRect().top + 8) hush(c);
   });
   window.lenis ? lenis.on('scroll', covered) : addEventListener('scroll', covered, { passive: true });
   // the masked rise of each card's name and line
