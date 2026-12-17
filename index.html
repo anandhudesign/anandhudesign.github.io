@@ -479,6 +479,17 @@ html { overflow-x: clip; }
 .frost i:nth-child(5) { --b: 20.5px; -webkit-mask: linear-gradient(transparent 88%, #000 100%); mask: linear-gradient(transparent 88%, #000 100%); }
 @media (max-width: 760px) { .frost { height: 150px; } }
 
+/* loader (after moisez.com): the page opens under blue columns, which lift away from the middle out.
+   A safety animation hides it after 6s in case the script never runs. */
+.loader { position: fixed; inset: 0; z-index: 3000; display: grid; grid-template-columns: 33px repeat(12, minmax(0, 1fr)) 33px; animation: loader-gone 0s 6s forwards; }
+.loader i { margin-right: -1px; background: #0057ff; border-right: 1px solid rgba(255, 255, 255, .14); }
+.loader i:last-child { border-right: 0; }
+@keyframes loader-gone { to { visibility: hidden; } }
+@media (max-width: 760px) {
+  .loader { grid-template-columns: 16px repeat(6, minmax(0, 1fr)) 16px; }
+  .loader i:nth-child(n+8):not(:last-child) { display: none; }
+}
+
 /* phones */
 @media (max-width: 760px) {
   .hero {
@@ -557,6 +568,8 @@ html { overflow-x: clip; }
 </style>
 </head>
 <body style="margin:0">
+<div class="loader" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<noscript><style>.loader { display: none; }</style></noscript>
 <a class="skip" href="#about">Skip to content</a>
 
 <div class="frost" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -749,6 +762,30 @@ html { overflow-x: clip; }
   gsap.ticker.lagSmoothing(0);
   if (window.ScrollTrigger) lenis.on('scroll', ScrollTrigger.update);
   window.lenis = lenis;
+})();
+
+// Loader (after moisez.com): blue columns cover the page, then lift away from the middle column out,
+// 60ms apart, 0.7s each. The page's own animations wait under the cover and start as it lifts.
+(() => {
+  const el = document.querySelector('.loader');
+  if (!el) return;
+  const cols = [...el.children].filter(i => i.offsetWidth > 0);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const held = window.gsap && !still;
+  if (held) gsap.globalTimeline.pause();
+  if (window.lenis) lenis.stop();
+  const ready = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))]);
+  const min = new Promise(r => setTimeout(r, 350));
+  Promise.all([ready, min]).then(() => {
+    if (window.lenis) lenis.start();
+    if (still || !el.animate) { el.animate ? el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished.then(() => el.remove()) : el.remove(); if (held) gsap.globalTimeline.resume(); return; }
+    const mid = (cols.length - 1) / 2;
+    const runs = cols.map((c, i) => c.animate(
+      [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }],
+      { duration: 700, delay: Math.abs(i - mid) * 60, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }).finished);
+    if (held) setTimeout(() => gsap.globalTimeline.resume(), 120);
+    Promise.all(runs).then(() => el.remove());
+  });
 })();
 // On phones the address bar showing and hiding changes the height; don't work every scroll position out again
 // for that, or the pinned sections jump mid-scroll.
