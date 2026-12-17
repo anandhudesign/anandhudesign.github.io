@@ -706,15 +706,15 @@ html { overflow-x: clip; }
   <ul class="mo-list">
     <li class="mo-item"><article class="mo-card">
       <div class="mo-band"><h3 class="mo-name"><span>Revolte</span></h3><p class="mo-line"><span>Launch trailer for Revolte on Product Hunt, built to sell the idea in the first few seconds.</span></p></div>
-      <div class="mo-media" data-cursor="play"><video data-video="Revolte_producthunt_trailer.mp4" muted loop playsinline preload="none" aria-label="Revolte launch trailer for Product Hunt"></video><button class="mo-watch" type="button">Watch</button><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
+      <div class="mo-media" data-cursor="play"><video data-film="revolte" data-video="Revolte_producthunt_trailer.mp4" muted loop playsinline preload="none" aria-label="Revolte launch trailer for Product Hunt"></video><button class="mo-watch" type="button">Watch</button><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
     </article></li>
     <li class="mo-item"><article class="mo-card">
       <div class="mo-band"><h3 class="mo-name"><span>Amazon Prime</span></h3><p class="mo-line"><span>A trailer cut for an Amazon Prime film, paced to pull you in and leave you wanting the rest.</span></p></div>
-      <div class="mo-media" data-cursor="play"><video data-video="BP2_Creative_20s_1920x1080.mp4" muted loop playsinline preload="none" aria-label="Trailer cut for an Amazon Prime film"></video><button class="mo-watch" type="button">Watch</button><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
+      <div class="mo-media" data-cursor="play"><video data-film="amazon-prime" data-video="BP2_Creative_20s_1920x1080.mp4" muted loop playsinline preload="none" aria-label="Trailer cut for an Amazon Prime film"></video><button class="mo-watch" type="button">Watch</button><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
     </article></li>
     <li class="mo-item"><article class="mo-card">
       <div class="mo-band"><h3 class="mo-name"><span>Gocomet</span></h3><p class="mo-line"><span>Launch film for Viera by Gocomet, turning a logistics product into a story you can follow.</span></p></div>
-      <div class="mo-media" data-cursor="play"><video data-video="gocomet_viera_Anandhu.mp4" muted loop playsinline preload="none" aria-label="Gocomet Viera launch film"></video><button class="mo-watch" type="button">Watch</button><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
+      <div class="mo-media" data-cursor="play"><video data-film="gocomet" data-video="gocomet_viera_Anandhu.mp4" muted loop playsinline preload="none" aria-label="Gocomet Viera launch film"></video><button class="mo-watch" type="button">Watch</button><button class="mo-sound" type="button" aria-pressed="false">Sound on</button></div>
     </article></li>
   </ul>
 </section>
@@ -1868,8 +1868,10 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
 })();
 
 // Motion videos (skaar design, after moisez.com's project cards). The cards stack by themselves with CSS sticky.
-// The originals are too big for the site's repository, so the live site streams them from the repo's
-// "motion-videos" release; a local preview plays the copies in the ignored videos/ folder. Each video loads
+// Browsers that play HLS (phones, Safari, current Chrome) stream each film from the site itself, as 4-second chunks
+// in films/ cut from the originals with stream copy, so the pictures and sound are untouched. That keeps phones off
+// GitHub's download server, which some mobile networks block. Other browsers play the whole original from the repo's
+// "motion-videos" release (it is too big for the repository); a local preview plays the copies in the ignored videos/. Each video loads
 // when its card nears the screen and plays muted only while it's on screen. Clicking the picture or Watch opens the
 // film in a player over the page, from the start, with sound and controls; Esc, Close or a click outside it closes it.
 // The Sound button turns a card's sound on or off in place (only one plays with sound at a time). Each card's name and line rise out of a mask as
@@ -1880,10 +1882,12 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const base = local ? 'videos/' : 'https://github.com/anandhudesign/anandhudesign.github.io/releases/download/motion-videos/';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hls = !!document.createElement('video').canPlayType('application/vnd.apple.mpegurl');
+  const srcOf = v => hls ? 'films/' + v.dataset.film + '/index.m3u8' : base + v.dataset.video;
   const cards = [...sec.querySelectorAll('.mo-media')].map(m => ({ m, v: m.querySelector('video'), b: m.querySelector('.mo-sound'), w: m.querySelector('.mo-watch'),
     name: m.closest('.mo-card').querySelector('.mo-name').textContent.trim() }));
   let watching = false;
-  const load = c => { if (!c.v.src) { c.v.preload = 'auto'; c.v.src = base + c.v.dataset.video; } };
+  const load = c => { if (!c.v.src) { c.v.preload = 'auto'; c.v.src = srcOf(c.v); } };
   const play = c => { load(c); const p = c.v.play(); p && p.catch(() => {}); };
   const say = c => {
     const loud = !c.v.muted;
@@ -1926,7 +1930,7 @@ document.querySelectorAll('.exp-heading, .wr-title, .stack-head').forEach(head =
     back = document.activeElement; watching = true;
     cards.forEach(o => { hush(o); o.v.pause(); });
     pl.querySelector('.mo-p-name').textContent = c.name; pl.setAttribute('aria-label', c.name);
-    pv.src = base + c.v.dataset.video; pv.muted = false;
+    pv.src = srcOf(c.v); pv.muted = false;
     const p = pv.play(); p && p.catch(() => { pv.muted = true; pv.play().catch(() => {}); });
     pl.classList.add('open'); document.documentElement.style.overflow = 'hidden'; document.documentElement.classList.add('watching');
     if (window.lenis) lenis.stop();
